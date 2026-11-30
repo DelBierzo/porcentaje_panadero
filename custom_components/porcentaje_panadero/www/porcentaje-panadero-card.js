@@ -624,7 +624,7 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
       
       .tile-control { width: 40%; display: flex; align-items: center; gap: 6px; }
       .custom-slider-input { flex: 1; height: 20px; display: block !important; opacity: 1 !important; visibility: visible !important; cursor: pointer; min-width: 0; }
-      .btn-step { background-color: var(--secondary-background-color, #eee); color: var(--primary-text-color); border: none; width: 26px; height: 26px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; user-select: none; flex-shrink: 0; }
+      .btn-step { background-color: var(--secondary-background-color, #eee); color: var(--primary-text-color); border: none; width: 26px; height: 26px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; flex-shrink: 0; }
       .btn-step:active { background-color: var(--divider-color, #ccc); }
       
       .tile-select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--divider-color, #ccc); background-color: var(--card-background-color, #fff); color: var(--primary-text-color); font-size: 14px; font-weight: bold; cursor: pointer; width: 100%; box-sizing: border-box; }
@@ -749,7 +749,7 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
           if (nuevoValor > max) nuevoValor = max;
           
           const stepStr = step.toString();
-          const decimales = stepStr.includes('.') ? stepStr.split('.').length : 0;
+          const decimales = stepStr.includes('.') ? stepStr.split('.')[1].length : 0;
           nuevoValor = parseFloat(nuevoValor.toFixed(decimales));
           
           stateEl.textContent = `${nuevoValor}${sufijo}`;
@@ -761,23 +761,78 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
           enviarServicio(parseFloat(e.target.value));
         });
 
-        targetDiv.querySelector('.btn-minus').addEventListener('click', () => {
-          enviarServicio(parseFloat(inputEl.value) - step);
-        });
+        const configurarBotonContinuo = (btn, delta) => {
+          let timerInicio = null;
+          let intervalo = null;
+          let mantuvoPulsado = false;
+          let ultimoEnvioHA = 0;
 
-        targetDiv.querySelector('.btn-plus').addEventListener('click', () => {
-          enviarServicio(parseFloat(inputEl.value) + step);
-        });
+          const detener = () => {
+            clearTimeout(timerInicio);
+            clearInterval(intervalo);
+            if (mantuvoPulsado) {
+              inputEl.dataset.bloqueadoHasta = Date.now() + 500;
+              enviarServicio(parseFloat(inputEl.value));
+              mantuvoPulsado = false;
+            } else {
+              delete inputEl.dataset.bloqueadoHasta;
+            }
+          };
+
+          const pasoContinuo = () => {
+            let valActual = parseFloat(inputEl.value) + delta;
+            if (valActual < min) valActual = min;
+            if (valActual > max) valActual = max;
+            const stepStr = step.toString();
+            const decimales = stepStr.includes('.') ? stepStr.split('.')[1].length : 0;
+            valActual = parseFloat(valActual.toFixed(decimales));
+            stateEl.textContent = `${valActual}${sufijo}`;
+            inputEl.value = valActual;
+
+            const ahora = Date.now();
+            if (ahora - ultimoEnvioHA > 250) {
+              ultimoEnvioHA = ahora;
+              this._hass.callService('number', 'set_value', { entity_id: entidad, value: valActual });
+            }
+          };
+
+          btn.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            mantuvoPulsado = false;
+            inputEl.dataset.bloqueadoHasta = Date.now() + 60000;
+            timerInicio = setTimeout(() => {
+              mantuvoPulsado = true;
+              pasoContinuo();
+              intervalo = setInterval(pasoContinuo, 90);
+            }, 350);
+          });
+
+          btn.addEventListener('pointerup', detener);
+          btn.addEventListener('pointerleave', detener);
+          btn.addEventListener('pointercancel', detener);
+          btn.addEventListener('click', () => {
+            if (!mantuvoPulsado) {
+              inputEl.dataset.bloqueadoHasta = Date.now() + 400;
+              enviarServicio(parseFloat(inputEl.value) + delta);
+            }
+          });
+        };
+
+        configurarBotonContinuo(targetDiv.querySelector('.btn-minus'), -step);
+        configurarBotonContinuo(targetDiv.querySelector('.btn-plus'), step);
+
       } else {
         const nameEl = targetDiv.querySelector('.tile-name');
         if (nameEl && nameEl.textContent !== nombre) nameEl.textContent = nombre;
 
-        if (this.shadowRoot.activeElement !== sliderExistente) {
+        const bloqueado = parseInt(sliderExistente.dataset.bloqueadoHasta || '0', 10) > Date.now();
+        if (this.shadowRoot.activeElement !== sliderExistente && !bloqueado) {
           sliderExistente.value = val;
           const stateEl = targetDiv.querySelector('.tile-state');
           if (stateEl) stateEl.textContent = `${val}${sufijo}`;
         }
       }
+
     };
 
     actualizarSliderFila('contenedor-masa', isEn ? 'DOUGH TEMP.' : 'TEMP. MASA', 'number.temperatura_objetivo_masa');
@@ -868,7 +923,6 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
     this._hass = hass; 
     if (!this.content) this.initCard(); 
     this.updateCard(); 
-    // Ejecuta la escucha al actualizar datos
     this.registrarEscuchaHarinasCalculadora();
   }
   
@@ -917,7 +971,7 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
       .tile-state-leva-tipo { font-size: 1.05rem !important; font-weight: bold; margin-top: 2px; text-transform: uppercase; }
       .tile-control { width: 40%; display: flex; align-items: center; gap: 6px; }
       .custom-slider-input { flex: 1; height: 20px; display: block !important; opacity: 1 !important; visibility: visible !important; cursor: pointer; min-width: 0; }
-      .btn-step { background-color: var(--secondary-background-color, #eee); color: var(--primary-text-color); border: none; width: 26px; height: 26px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; user-select: none; flex-shrink: 0; }
+      .btn-step { background-color: var(--secondary-background-color, #eee); color: var(--primary-text-color); border: none; width: 26px; height: 26px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; flex-shrink: 0; }
       .btn-step:active { background-color: var(--divider-color, #ccc); }
       .tile-select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--divider-color, #ccc); background-color: var(--card-background-color, #fff); color: var(--primary-text-color); font-size: 14px; font-weight: bold; cursor: pointer; width: 100%; box-sizing: border-box; }
       .badge-status { font-size: 13px; font-weight: bold; text-transform: uppercase; }
@@ -1102,7 +1156,7 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
           if (nuevoValor > max) nuevoValor = max;
           
           const stepStr = step.toString();
-          const decimales = stepStr.includes('.') ? stepStr.split('.').length : 0;
+          const decimales = stepStr.includes('.') ? stepStr.split('.')[1].length : 0;
           nuevoValor = parseFloat(nuevoValor.toFixed(decimales));
           
           stateEl.textContent = `${nuevoValor} ${sufijo}`;
@@ -1114,23 +1168,78 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
           enviarServicio(parseFloat(e.target.value));
         });
 
-        targetDiv.querySelector('.btn-minus').addEventListener('click', () => {
-          enviarServicio(parseFloat(inputEl.value) - step);
-        });
+        const configurarBotonContinuo = (btn, delta) => {
+          let timerInicio = null;
+          let intervalo = null;
+          let mantuvoPulsado = false;
+          let ultimoEnvioHA = 0;
 
-        targetDiv.querySelector('.btn-plus').addEventListener('click', () => {
-          enviarServicio(parseFloat(inputEl.value) + step);
-        });
+          const detener = () => {
+            clearTimeout(timerInicio);
+            clearInterval(intervalo);
+            if (mantuvoPulsado) {
+              inputEl.dataset.bloqueadoHasta = Date.now() + 500;
+              enviarServicio(parseFloat(inputEl.value));
+              mantuvoPulsado = false;
+            } else {
+              delete inputEl.dataset.bloqueadoHasta;
+            }
+          };
+
+          const pasoContinuo = () => {
+            let valActual = parseFloat(inputEl.value) + delta;
+            if (valActual < min) valActual = min;
+            if (valActual > max) valActual = max;
+            const stepStr = step.toString();
+            const decimales = stepStr.includes('.') ? stepStr.split('.')[1].length : 0;
+            valActual = parseFloat(valActual.toFixed(decimales));
+            stateEl.textContent = `${valActual} ${sufijo}`;
+            inputEl.value = valActual;
+
+            const ahora = Date.now();
+            if (ahora - ultimoEnvioHA > 250) {
+              ultimoEnvioHA = ahora;
+              this._hass.callService('number', 'set_value', { entity_id: entidad, value: valActual });
+            }
+          };
+
+          btn.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            mantuvoPulsado = false;
+            inputEl.dataset.bloqueadoHasta = Date.now() + 60000;
+            timerInicio = setTimeout(() => {
+              mantuvoPulsado = true;
+              pasoContinuo();
+              intervalo = setInterval(pasoContinuo, 90);
+            }, 350);
+          });
+
+          btn.addEventListener('pointerup', detener);
+          btn.addEventListener('pointerleave', detener);
+          btn.addEventListener('pointercancel', detener);
+          btn.addEventListener('click', () => {
+            if (!mantuvoPulsado) {
+              inputEl.dataset.bloqueadoHasta = Date.now() + 400;
+              enviarServicio(parseFloat(inputEl.value) + delta);
+            }
+          });
+        };
+
+        configurarBotonContinuo(targetDiv.querySelector('.btn-minus'), -step);
+        configurarBotonContinuo(targetDiv.querySelector('.btn-plus'), step);
+
       } else {
         const nameEl = targetDiv.querySelector('.tile-name');
         if (nameEl && nameEl.textContent !== nombre) nameEl.textContent = nombre;
 
-        if (this.shadowRoot.activeElement !== sliderExistente) {
+        const bloqueado = parseInt(sliderExistente.dataset.bloqueadoHasta || '0', 10) > Date.now();
+        if (this.shadowRoot.activeElement !== sliderExistente && !bloqueado) {
           sliderExistente.value = val;
           const stateEl = targetDiv.querySelector('.tile-state');
           if (stateEl) stateEl.textContent = `${val} ${sufijo}`;
         }
       }
+
     };
 
     const actualizarHarinaCombo = (contenedorId, etiquetaPlaceholder, entidadSelect, entidadNumber, claseColorSlider = 'slider-orange') => {
@@ -1198,7 +1307,8 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
         const enviarServicio = (nuevoValor) => {
           if (nuevoValor < min) nuevoValor = min;
           if (nuevoValor > max) nuevoValor = max;
-          const stepStr = step.toString();
+          
+		  const stepStr = step.toString();
           const decimales = stepStr.includes('.') ? stepStr.split('.')[1].length : 0;
           nuevoValor = parseFloat(nuevoValor.toFixed(decimales));
 
@@ -1208,8 +1318,67 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
         };
 
         inputEl.addEventListener('input', (e) => enviarServicio(parseFloat(e.target.value)));
-        targetDiv.querySelector('.btn-minus').addEventListener('click', () => enviarServicio(parseFloat(inputEl.value) - step));
-        targetDiv.querySelector('.btn-plus').addEventListener('click', () => enviarServicio(parseFloat(inputEl.value) + step));
+
+        const configurarBotonContinuo = (btn, delta) => {
+          let timerInicio = null;
+          let intervalo = null;
+          let mantuvoPulsado = false;
+          let ultimoEnvioHA = 0;
+
+          const detener = () => {
+            clearTimeout(timerInicio);
+            clearInterval(intervalo);
+            if (mantuvoPulsado) {
+              inputEl.dataset.bloqueadoHasta = Date.now() + 500;
+              enviarServicio(parseFloat(inputEl.value));
+              mantuvoPulsado = false;
+            } else {
+              delete inputEl.dataset.bloqueadoHasta;
+            }
+          };
+
+          const pasoContinuo = () => {
+            let valActual = parseFloat(inputEl.value) + delta;
+            if (valActual < min) valActual = min;
+            if (valActual > max) valActual = max;
+            const stepStr = step.toString();
+            const decimales = stepStr.includes('.') ? stepStr.split('.')[1].length : 0;
+            valActual = parseFloat(valActual.toFixed(decimales));
+            stateEl.textContent = `${valActual} %`;
+            inputEl.value = valActual;
+
+            const ahora = Date.now();
+            if (ahora - ultimoEnvioHA > 250) {
+              ultimoEnvioHA = ahora;
+              this._hass.callService('number', 'set_value', { entity_id: entidadNumber, value: valActual });
+            }
+          };
+
+          btn.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            mantuvoPulsado = false;
+            inputEl.dataset.bloqueadoHasta = Date.now() + 60000;
+            timerInicio = setTimeout(() => {
+              mantuvoPulsado = true;
+              pasoContinuo();
+              intervalo = setInterval(pasoContinuo, 90);
+            }, 350);
+          });
+
+          btn.addEventListener('pointerup', detener);
+          btn.addEventListener('pointerleave', detener);
+          btn.addEventListener('pointercancel', detener);
+          btn.addEventListener('click', () => {
+            if (!mantuvoPulsado) {
+              inputEl.dataset.bloqueadoHasta = Date.now() + 400;
+              enviarServicio(parseFloat(inputEl.value) + delta);
+            }
+          });
+        };
+
+        configurarBotonContinuo(targetDiv.querySelector('.btn-minus'), -step);
+        configurarBotonContinuo(targetDiv.querySelector('.btn-plus'), step);
+
       } else {
         if (targetDiv._cacheOpciones !== opcionesString) {
           selectEl.innerHTML = '';
@@ -1225,12 +1394,14 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
           selectEl.value = valorSeleccionado;
         }
 
-        if (this.shadowRoot.activeElement !== sliderEl) {
+        const bloqueado = parseInt(sliderEl.dataset.bloqueadoHasta || '0', 10) > Date.now();
+        if (this.shadowRoot.activeElement !== sliderEl && !bloqueado) {
           sliderEl.value = val;
           const stateEl = targetDiv.querySelector('.tile-state');
           if (stateEl) stateEl.textContent = `${val} %`;
         }
       }
+
       targetDiv.style.display = 'block';
     };
 
