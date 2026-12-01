@@ -67,7 +67,12 @@ Define en gramos la cantidad de **masa final** que deseas y, en **porcentaje**, 
 
 ## 📥 Instalación
 
-### Método:
+### Marketplace (Recomendado)
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DelBierzo&repository=porcentaje_panadero)
+
+
+### Instalación manual:
 
 1. Ve a **Configuración** ➔ **Marketpalace**.
 2. En la esquina superior derecha selecciona **Añadir desde enlace**.
@@ -129,7 +134,12 @@ Define the **final dough weight** in grams and the rest of the calculation value
 
 ## 📥 Installation
 
-### Method:
+### Marketplace (Recommended)
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DelBierzo&repository=porcentaje_panadero)
+
+
+### Manual Installation:
 
 1. Go to **Settings** ➔ **Marketplace**.
 2. In the top right corner, select **Add from link**.
