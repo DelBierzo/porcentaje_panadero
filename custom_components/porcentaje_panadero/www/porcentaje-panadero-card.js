@@ -4,7 +4,11 @@ const escapeHtml = (str) => String(str ?? '')
   .replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;')
   .replace(/'/g, '&#39;');
-  
+
+
+
+// PorcentajePanaderoFormulaCard
+
 class PorcentajePanaderoFormulaCard extends HTMLElement {
   constructor() { 
     super(); 
@@ -218,32 +222,48 @@ customElements.define('porcentaje-panadero-formula-card', PorcentajePanaderoForm
 
 
 
+// PorcentajePanaderoInfoCard
 
 class PorcentajePanaderoInfoCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({ mode: 'open' }); this._htmlInyectado = false; }
-  set hass(hass) { this._hass = hass; if (!this.content) this.initCard(); this.updateCard(); }
-  setConfig(config) { this.config = config; }
+  constructor() { 
+    super(); 
+    this.attachShadow({ mode: 'open' }); 
+    this._htmlInyectado = false; 
+  }
+
+  set hass(hass) { 
+    this._hass = hass; 
+    if (!this.content) this.initCard(); 
+    this.updateCard(); 
+  }
+
+  setConfig(config) { 
+    this.config = config; 
+  }
+
   initCard() {
     const style = document.createElement('style');
     style.textContent = `
       ha-card { padding: 16px; font-family: var(--paper-font-body1_-_font-family, inherit); box-sizing: border-box; }
       .panel-section { border-left: 3px solid var(--accent-color); padding-left: 10px; margin: 18px 0 8px 0; font-weight: bold; text-transform: uppercase; font-size: 14px; color: var(--accent-color); }
+      .panel-section:first-of-type { margin-top: 0; }
       .ingrediente-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--divider-color, #e0e0e0); font-size: 14px; }
-      .ingrediente-nombre { font-weight: 500; } .ingrediente-gramos { font-weight: bold; font-size: 16px; }
-      .badge-control { font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: bold; background-color: var(--secondary-background-color); color: var(--secondary-text-color); margin-left: 6px; text-transform: uppercase; }
-      .badge-activo { background-color: rgba(33, 150, 243, 0.15) !important; color: #2196f3 !important; border: 1px solid rgba(33, 150, 243, 0.3); }
+      .ingrediente-row:last-child { border-bottom: none; }
+      .ingrediente-nombre { font-weight: 500; } 
+      .ingrediente-gramos { font-weight: bold; font-size: 16px; }
     `;
-    const card = document.createElement('ha-card'); this.content = document.createElement('div');
-    card.appendChild(this.content); this.shadowRoot.appendChild(style); this.shadowRoot.appendChild(card);
+    const card = document.createElement('ha-card'); 
+    this.content = document.createElement('div');
+    card.appendChild(this.content); 
+    this.shadowRoot.appendChild(style); 
+    this.shadowRoot.appendChild(card);
   }
-  updateCard() {
-    if (!this._hass) return; const lang = this._hass.language || 'es'; const isEn = lang.startsWith('en');
 
-    const tAguaIdeal = this._hass.states['sensor.pan_temperatura_agua_ideal']?.state || '---';
-    const tFisica = this._hass.states['sensor.temperatura_real']?.state || '---';
-    const origenTemp = (this._hass.states['select.origen_temperatura_levado']?.state || 'ambiente').toLowerCase();
-    const tiempoLevado = this._hass.states['sensor.tiempo_de_levado_estimado']?.state || '---';
-    const horaFin = this._hass.states['sensor.hora_de_masa_lista_aproximada']?.state || '---';
+  updateCard() {
+    if (!this._hass) return; 
+    const lang = this._hass.language || 'es'; 
+    const isEn = lang.startsWith('en');
+
     const totHarinaG = this._hass.states['sensor.pan_harina_total']?.state || '0';
     const totHarinaPct = this._hass.states['sensor.porcentaje_harina_total']?.state || '100';
     const totAguaG = this._hass.states['sensor.pan_agua_total']?.state || '0';
@@ -258,64 +278,40 @@ class PorcentajePanaderoInfoCard extends HTMLElement {
 
       this.content.innerHTML = `
         ${titleYaml}
-        <div class="panel-section" style="border-left-color: #2196f3; color: #2196f3;">${isEn ? 'TEMPERATURE TELEMETRY' : 'CONTROL TÉRMICO Y SONDAS'}</div>
-        <div class="ingrediente-row"><span class="ingrediente-nombre">${isEn ? 'IDEAL WATER TEMPERATURE' : 'TEMPERATURA IDEAL DEL AGUA'}</span><span class="ingrediente-gramos" style="color: #2196f3; font-size: 16px;"><span id="val-agua-ideal">---</span> °C</span></div>
-        <div class="ingrediente-row"><span class="ingrediente-nombre" id="lbl-temp-ambient-dinamica">TEMPERATURA</span><span class="ingrediente-gramos"><span id="val-temp-fisica">---</span> °C</span></div>
-        <div class="panel-section" style="border-left-color: #ff9800; color: #ff9800;">${isEn ? 'PROOFING MANAGEMENT' : 'CONTROL DE FERMENTACIÓN'}</div>
-        <div class="ingrediente-row"><span class="ingrediente-nombre">${isEn ? 'ESTIMATED PROOFING TIME' : 'TIEMPO DE LEVADO ESTIMADO'}</span><span class="ingrediente-gramos" id="val-tiempo-levado">---</span></div>
-        <div class="ingrediente-row"><span class="ingrediente-nombre">${isEn ? 'APPROX READY TIME' : 'HORA APROXIMADA DE MASA LISTA'}</span><span class="ingrediente-gramos" style="color: var(--success-color, #4caf50);" id="val-hora-fin">---</span></div>
-        <div class="ingrediente-row"><span class="ingrediente-nombre" id="lbl-control-origen-dinamico">CONTROL DE TEMPERATURA</span><span class="ingrediente-gramos"></span></div>
         <div class="panel-section" style="border-left-color: var(--success-color, #4caf50); color: var(--success-color, #4caf50);">${isEn ? 'TOTALS SUMMARY' : 'RESUMEN DE TOTALES'}</div>
-        <div class="ingrediente-row"><span class="ingrediente-nombre">${isEn ? 'TOTAL FLOUR' : 'TOTAL HARINA'} (<span id="pct-harina-tot">100</span>%)</span><span class="ingrediente-gramos" id="val-harina-tot">0 g</span></div>
-        <div class="ingrediente-row"><span class="ingrediente-nombre">${isEn ? 'TOTAL WATER' : 'TOTAL AGUA'} (<span id="pct-agua-tot">0</span>%)</span><span class="ingrediente-gramos" id="val-agua-tot">0 g</span></div>
-        <div id="bloque-info-tz-dinamico"></div><div id="bloque-info-pref-dinamico"></div>
+        <div id="lista-totales-dinamica"></div>
       `;
       this._htmlInyectado = true;
     }
 
-    const refEl = (id, txt) => { const el = this.shadowRoot.getElementById(id); if (el) el.textContent = txt; };
-    refEl('val-agua-ideal', tAguaIdeal); refEl('val-temp-fisica', tFisica); refEl('val-tiempo-levado', tiempoLevado); refEl('val-hora-fin', horaFin);
-    refEl('pct-harina-tot', totHarinaPct); refEl('val-harina-tot', `${totHarinaG} g`); refEl('pct-agua-tot', totAguaPct); refEl('val-agua-tot', `${totAguaG} g`);
+    const listaTotales = this.shadowRoot.getElementById('lista-totales-dinamica');
+    if (listaTotales) {
+      let html = `
+        <div class="ingrediente-row"><span class="ingrediente-nombre">${isEn ? 'TOTAL FLOUR' : 'TOTAL HARINA'} (${escapeHtml(totHarinaPct)}%)</span><span class="ingrediente-gramos">${escapeHtml(totHarinaG)} g</span></div>
+        <div class="ingrediente-row"><span class="ingrediente-nombre">${isEn ? 'TOTAL WATER' : 'TOTAL AGUA'} (${escapeHtml(totAguaPct)}%)</span><span class="ingrediente-gramos">${escapeHtml(totAguaG)} g</span></div>
+      `;
 
-    const lblTempAmbient = this.shadowRoot.getElementById('lbl-temp-ambient-dinamica');
-    const lblControlOrigen = this.shadowRoot.getElementById('lbl-control-origen-dinamico');
-    
-    if (lblTempAmbient) {
-      if (tFisica === '---' || tFisica === 'unknown' || tFisica === 'unavailable') {
-        lblTempAmbient.innerHTML = `TEMPERATURA <span class="badge-control">MANUAL</span>`;
-      } else {
-        lblTempAmbient.innerHTML = `TEMPERATURA AMBIENTE <span class="badge-control badge-activo">SENSOR</span>`;
+      if (tzTotal > 0) {
+        html += `<div class="ingrediente-row"><span class="ingrediente-nombre">TOTAL TANG-ZHONG (${escapeHtml(tzPct)}%)</span><span class="ingrediente-gramos">${escapeHtml(tzTotal)} g</span></div>`;
       }
-    }
-    
-    if (lblControlOrigen) {
-      const oL = origenTemp.trim().toLowerCase();
-      if (oL.includes('sensor') || oL.includes('fisico') || oL.includes('sonda') || oL.includes('ambiente') || oL.includes('real')) {
-        lblControlOrigen.innerHTML = `CONTROL DE TEMPERATURA <span class="badge-control badge-activo">SENSOR</span>`;
-      } else {
-        lblControlOrigen.innerHTML = `CONTROL DE TEMPERATURA <span class="badge-control">MANUAL</span>`;
-      }
-    }
 
-    const divTZ = this.shadowRoot.getElementById('bloque-info-tz-dinamico');
-    if (divTZ) { divTZ.innerHTML = tzTotal > 0 ? `<div class="ingrediente-row"><span class="ingrediente-nombre">TOTAL TANG-ZHONG (${tzPct}%)</span><span class="ingrediente-gramos">${tzTotal} g</span></div>` : ''; }
-
-    const divPref = this.shadowRoot.getElementById('bloque-info-pref-dinamico');
-    if (divPref) {
       if (pctPref > 0) {
         const totPrefPct = this._hass.states['sensor.pan_prefermento_total']?.state || '0';
         const grPrefReales = this._hass.states['sensor.pan_prefermento_total']?.attributes['gramos_totales_reales'] || 0;
-        divPref.innerHTML = `<div class="ingrediente-row" style="border-bottom: none;"><span class="ingrediente-nombre">TOTAL ${escapeHtml(tipoPref.toUpperCase())} (${escapeHtml(totPrefPct)}%)</span><span class="ingrediente-gramos">${escapeHtml(grPrefReales)} g</span></div>`;
-      } else { divPref.innerHTML = ''; }
+        html += `<div class="ingrediente-row"><span class="ingrediente-nombre">TOTAL ${escapeHtml(tipoPref.toUpperCase())} (${escapeHtml(totPrefPct)}%)</span><span class="ingrediente-gramos">${escapeHtml(grPrefReales)} g</span></div>`;
+      }
+
+      listaTotales.innerHTML = html;
     }
   }
-  getCardSize() { return 6; }
+
+  getCardSize() { return 4; }
 }
 customElements.define('porcentaje-panadero-info-card', PorcentajePanaderoInfoCard);
 
 
 
-
+// PorcentajePanaderoControlPanelCard
 
 class PorcentajePanaderoControlPanelCard extends HTMLElement {
   constructor() { 
@@ -342,10 +338,11 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
   initCard() {
     const style = document.createElement('style');
     style.textContent = `
-      ha-card { padding: 18px; font-family: var(--paper-font-body1_-_font-family, inherit); border-radius: var(--ha-card-border-radius, 16px); }
+      ha-card { padding: 16px; font-family: var(--paper-font-body1_-_font-family, inherit); border-radius: var(--ha-card-border-radius, 16px); }
       .sub-seccion { border-left: 4px solid var(--primary-color, #ff9800); padding-left: 12px; margin: 20px 0 12px 0; font-size: 13px; font-weight: bold; color: var(--primary-text-color); text-transform: uppercase; letter-spacing: 0.5px; }
-      .receta-activa-label { font-size: 13px; font-weight: bold; color: var(--accent-color, #ff9800); margin: -4px 0 14px 16px; text-transform: uppercase; display: block; letter-spacing: 0.5px; }
-      .receta-vacia-label { font-size: 13px; font-weight: bold; color: var(--secondary-text-color, #727272); margin: -4px 0 14px 16px; text-transform: uppercase; display: block; letter-spacing: 0.5px; opacity: 0.8; }
+      .sub-seccion:first-of-type { margin-top: 0; }
+      .receta-activa-label { font-size: 13px; font-weight: bold; color: var(--accent-color, #ff9800); margin: 4px 0 14px 16px; text-transform: uppercase; display: block; letter-spacing: 0.5px; }
+      .receta-vacia-label { font-size: 13px; font-weight: bold; color: var(--secondary-text-color, #727272); margin: 4px 0 14px 16px; text-transform: uppercase; display: block; letter-spacing: 0.5px; opacity: 0.8; }
       .divider { height: 1px; background-color: var(--divider-color, rgba(0,0,0,0.1)); margin: 16px 0; width: 100%; }
       .fila-inline { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; width: 100%; box-sizing: border-box; }
       .input-text-pan { flex: 1; height: 36px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--divider-color, #ccc); background-color: var(--card-background-color, #fff); color: var(--primary-text-color); font-size: 14px; box-sizing: border-box; }
@@ -356,23 +353,30 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
       .btn-gestion-bloque button { flex: 1; }
       select { width: 100%; padding: 11px; border-radius: 6px; border: 1px solid var(--divider-color, #ccc); background-color: var(--card-background-color, #fff); color: var(--primary-text-color); font-size: 14px; font-weight: bold; margin-bottom: 12px; box-sizing: border-box; }
     `;
+
     const card = document.createElement('ha-card'); 
     this.content = document.createElement('div');
     card.appendChild(this.content); 
     this.shadowRoot.appendChild(style);
     this.shadowRoot.appendChild(card);
     this._cacheHarinas = "";
+    this._cacheOpcionesFormulas = "";
+    this._opcionesFormulasRellenadas = false;
   }
+
   updateCard() {
     if (!this._hass) return; 
     const lang = this._hass.language || 'es'; 
     const isEn = lang.startsWith('en');
-    const activeEl = this.shadowRoot.activeElement; // ◄ Añadimos la variable que le faltaba a esta tarjeta
+    const activeEl = this.shadowRoot.activeElement;
     const valFormulaNueva = this._hass.states['text.nombre_nueva_formula']?.state || '';
     const valHarinaNueva = this._hass.states['text.nombre_nueva_harina']?.state || '';
     const selectorRetirarHarina = this._hass.states['select.porcentaje_panadero_pan_select_retirar_harina_del_inventario'];
     const harinaSeleccionadaRetirar = selectorRetirarHarina?.state || '';
     const opcionesRetirarHarina = selectorRetirarHarina?.attributes['options'] || [];
+
+    const selectReceta = this._hass.states['select.formula_de_receta'];
+    const opcionesRecetas = selectReceta?.attributes['options'] || [];
     
     let recetaActiva = this._hass.states['sensor.receta_en_el_obrador']?.state || '',
         recetaLimpia = recetaActiva.trim().toLowerCase();
@@ -392,10 +396,11 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
       
       this.content.innerHTML = `
         ${titleYaml}
-        <div class="sub-seccion">${isEn ? 'ADD NEW FORMULA' : 'AÑADIR FÓRMULA NUEVA'}</div>
+        <div class="sub-seccion">${isEn ? 'ADD FORMULA' : 'AÑADIR FÓRMULA'}</div>
         <div class="fila-inline"><input type="text" class="input-text-pan" id="input-formula-nueva" placeholder="${isEn ? 'Formula name...' : 'Nombre de la fórmula...'}" value="${escapeHtml(valFormulaNueva)}"><button class="btn-guardar" id="btn-guardar-formula-nueva"> 💾 ${isEn ? 'SAVE' : 'GUARDAR'}</button></div>
         <div class="divider"></div>
         <div class="sub-seccion" style="border-left-color: #2196f3;">${isEn ? 'CURRENT FORMULA MANAGEMENT' : 'GESTIÓN DE FÓRMULA SELECCIONADA'}</div>
+        <select id="select-formula-panel"></select>
         <span id="receta-actual-cargada">---</span>
         <div class="btn-gestion-bloque">
           <button style="background-color: #2196f3;" id="btn-actualizar-formula"> 💾 ${isEn ? 'UPDATE' : 'ACTUALIZAR'}</button>
@@ -412,6 +417,36 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
       this.registrarEventosPanelGral(); 
       this._htmlInyectado = true;
     }
+
+    const selFormulaPanel = this.shadowRoot.getElementById('select-formula-panel');
+    if (selFormulaPanel) {
+      const opcionesString = opcionesRecetas.join(',');
+      if (!this._opcionesFormulasRellenadas || this._cacheOpcionesFormulas !== opcionesString) {
+        selFormulaPanel.innerHTML = '';
+
+        const placeholderOpt = document.createElement('option');
+        placeholderOpt.value = '';
+        placeholderOpt.textContent = '';
+        placeholderOpt.hidden = true;
+        placeholderOpt.disabled = true;
+        placeholderOpt.selected = true;
+        selFormulaPanel.appendChild(placeholderOpt);
+
+        opcionesRecetas.forEach(opt => {
+          if (opt === '---' || opt === '') return;
+          const option = document.createElement('option');
+          option.value = opt;
+          option.textContent = opt.toUpperCase();
+          selFormulaPanel.appendChild(option);
+        });
+        this._opcionesFormulasRellenadas = true;
+        this._cacheOpcionesFormulas = opcionesString;
+      }
+      if (activeEl !== selFormulaPanel) {
+        selFormulaPanel.value = '';
+      }
+    }
+
     const labelReceta = this.shadowRoot.getElementById('receta-actual-cargada');
     if (labelReceta) {
       labelReceta.textContent = recetaActiva;
@@ -427,7 +462,7 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
 
         const cuadroFormulaDefinitivo = this.shadowRoot.getElementById('input-formula-nueva');
         if (cuadroFormulaDefinitivo) {
-            cuadroFormulaDefinitivo.value = '';
+          cuadroFormulaDefinitivo.value = '';
         }
       } else {
         btnGuardarArriba.textContent = ` 💾 ${isEn ? 'SAVE' : 'GUARDAR'}`;
@@ -436,7 +471,6 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
 
         const inputFormulaNueva = this.shadowRoot.getElementById('input-formula-nueva');
         if (inputFormulaNueva && this.shadowRoot.activeElement !== inputFormulaNueva) {
-          // Si en Home Assistant está vacío, unknown o unavailable, forzamos que se vea vacío en pantalla
           if (valFormulaNueva === 'unknown' || valFormulaNueva === 'unavailable' || valFormulaNueva === '') {
             inputFormulaNueva.value = '';
           } else {
@@ -445,7 +479,6 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
         }
       }
     }
-
 
     const btnActAbajo = this.shadowRoot.getElementById('btn-actualizar-formula');
     if (btnActAbajo) {
@@ -482,7 +515,7 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
         
         const cuadroTextoDefinitivo = this.shadowRoot.getElementById('input-harina-nueva');
         if (cuadroTextoDefinitivo) {
-            cuadroTextoDefinitivo.value = '';
+          cuadroTextoDefinitivo.value = '';
         }
       } else {
         btnRegHarina.textContent = ` 💾 ${isEn ? 'SAVE' : 'GUARDAR'}`;
@@ -490,7 +523,6 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
         btnRegHarina.disabled = false;
       }
     }
-
 
     const btnDelHarina = this.shadowRoot.getElementById('btn-eliminar-harina-inv');
     if (btnDelHarina) {
@@ -505,36 +537,42 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
       }
     }
     
-        const selRetHar = this.shadowRoot.getElementById('select-retirar-harina');
-        if (selRetHar) {
-            const stringOpcionesHarinas = opcionesRetirarHarina.join(',');
-            
-            if (this._cacheHarinas !== stringOpcionesHarinas || selRetHar.innerHTML === '') {
-                selRetHar.innerHTML = ''; 
-                
-                opcionesRetirarHarina.forEach(opt => {
-                    if (opt === '---' || opt === '' || opt.toLowerCase().includes('select')) return;
-                    
-                    const option = document.createElement('option');
-                    option.value = opt;
-                    option.textContent = opt;
-                    if (opt === harinaSeleccionadaRetirar) {
-                        option.selected = true;
-                    }
-                    selRetHar.appendChild(option);
-                });
-                
-                this._cacheHarinas = stringOpcionesHarinas; 
-            }
-            
-            if (selRetHar !== activeEl) {
-                selRetHar.value = harinaSeleccionadaRetirar;
-            }
-        }
-
+    const selRetHar = this.shadowRoot.getElementById('select-retirar-harina');
+    if (selRetHar) {
+      const stringOpcionesHarinas = opcionesRetirarHarina.join(',');
+      
+      if (this._cacheHarinas !== stringOpcionesHarinas || selRetHar.innerHTML === '') {
+        selRetHar.innerHTML = ''; 
+        
+        opcionesRetirarHarina.forEach(opt => {
+          if (opt === '---' || opt === '' || opt.toLowerCase().includes('select')) return;
+          
+          const option = document.createElement('option');
+          option.value = opt;
+          option.textContent = opt;
+          if (opt === harinaSeleccionadaRetirar) {
+            option.selected = true;
+          }
+          selRetHar.appendChild(option);
+        });
+        
+        this._cacheHarinas = stringOpcionesHarinas; 
+      }
+      
+      if (selRetHar !== activeEl) {
+        selRetHar.value = harinaSeleccionadaRetirar;
+      }
+    }
   }
   
   registrarEventosPanelGral() {
+    this.shadowRoot.getElementById('select-formula-panel').addEventListener('change', (e) => {
+      const elegida = e.target.value;
+      if (!elegida) return;
+      this._hass.callService('select', 'select_option', { entity_id: 'select.formula_de_receta', option: elegida });
+      e.target.value = '';
+    });
+
     this.shadowRoot.getElementById('input-formula-nueva').addEventListener('change',(e) => { this._hass.callService('text', 'set_value',{ entity_id: 'text.nombre_nueva_formula', value: e.target.value }); });
     this.shadowRoot.getElementById('input-harina-nueva').addEventListener('change',(e) => { this._hass.callService('text', 'set_value',{ entity_id: 'text.nombre_nueva_harina', value: e.target.value }); });
     this.shadowRoot.getElementById('select-retirar-harina').addEventListener('change',(e) => { this._hass.callService('select', 'select_option',{ entity_id: 'select.porcentaje_panadero_pan_select_retirar_harina_del_inventario', option: e.target.value }); });
@@ -582,12 +620,13 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
     }
   }
 
-  getCardSize() { return 10;}
+  getCardSize() { return 11; }
 }
 customElements.define('porcentaje-panadero-control-panel-card', PorcentajePanaderoControlPanelCard);
 
 
 
+// PorcentajePanaderoControlTermicoCard
 
 class PorcentajePanaderoControlTermicoCard extends HTMLElement {
   constructor() { 
@@ -608,29 +647,32 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
 
   initCard() {
     const style = document.createElement('style');
-    style.textContent = `
-      ha-card { padding: 16px; font-family: var(--paper-font-body1_-_font-family, inherit); box-sizing: border-box; }
-      .main-title { font-size: 16px; font-weight: bold; color: var(--primary-text-color); display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
-      .main-title ha-icon { color: var(--error-color, #db4437); }
-      
-      .section-divider { border-top: 1px solid var(--divider-color, #e0e0e0); margin: 20px 0 12px 0; padding-top: 12px; font-size: 13px !important; font-weight: bold; color: var(--primary-color); letter-spacing: 1px; text-transform: uppercase; }
-      .section-divider:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
-      
-      .tile-row { display: flex; justify-content: space-between; align-items: center; padding: 12px; margin-bottom: 8px; border-radius: 12px; background-color: var(--card-background-color, #fff); border: 1px solid var(--divider-color, rgba(0,0,0,0.1)); gap: 12px; }
-      .tile-row-select { flex-direction: column; align-items: flex-start; gap: 6px; }
-      .tile-info { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-      .tile-name { font-size: 14px; font-weight: 500; color: var(--secondary-text-color); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .tile-state { font-size: 1.2rem; font-weight: bold; color: var(--primary-text-color); margin-top: 2px; }
-      
-      .tile-control { width: 40%; display: flex; align-items: center; gap: 6px; }
-      .custom-slider-input { flex: 1; height: 20px; display: block !important; opacity: 1 !important; visibility: visible !important; cursor: pointer; min-width: 0; }
-      .btn-step { background-color: var(--secondary-background-color, #eee); color: var(--primary-text-color); border: none; width: 26px; height: 26px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; flex-shrink: 0; }
-      .btn-step:active { background-color: var(--divider-color, #ccc); }
-      
-      .tile-select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--divider-color, #ccc); background-color: var(--card-background-color, #fff); color: var(--primary-text-color); font-size: 14px; font-weight: bold; cursor: pointer; width: 100%; box-sizing: border-box; }
-      .badge-status { font-size: 13px; font-weight: bold; color: var(--primary-color); text-transform: uppercase; }
-      .color-primary { color: #2196f3 !important; }
-    `;
+    style.textContent = [
+      'ha-card { padding: 16px; font-family: var(--paper-font-body1_-_font-family, inherit); box-sizing: border-box; }',
+      '.main-title { font-size: 16px; font-weight: bold; color: var(--primary-text-color); display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }',
+      '.main-title ha-icon { color: var(--error-color, #db4437); }',
+      '.section-divider { border-top: 1px solid var(--divider-color, #e0e0e0); margin: 20px 0 12px 0; padding-top: 12px; font-size: 13px !important; font-weight: bold; color: var(--primary-color); letter-spacing: 1px; text-transform: uppercase; }',
+      '.section-divider:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }',
+      '.tile-row { display: flex; justify-content: space-between; align-items: center; padding: 12px; margin-bottom: 8px; border-radius: 12px; background-color: var(--card-background-color, #fff); border: 1px solid var(--divider-color, rgba(0,0,0,0.1)); gap: 12px; }',
+      '.tile-row-resultado { background-color: rgba(33, 150, 243, 0.08); border: 1px solid rgba(33, 150, 243, 0.35); }',
+      '.tile-row-select { flex-direction: column; align-items: flex-start; gap: 6px; }',
+      '.tile-info { flex: 1; display: flex; flex-direction: column; min-width: 0; }',
+      '.tile-name { font-size: 14px; font-weight: 500; color: var(--secondary-text-color); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+      '.tile-state { font-size: 1.2rem; font-weight: bold; color: var(--primary-text-color); margin-top: 2px; }',
+      '.tile-control { width: 40%; display: flex; align-items: center; gap: 6px; }',
+      '.custom-slider-input { flex: 1; height: 20px; display: block !important; opacity: 1 !important; visibility: visible !important; cursor: pointer; min-width: 0; }',
+      '.btn-step { background-color: var(--secondary-background-color, #eee); color: var(--primary-text-color); border: none; width: 26px; height: 26px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; flex-shrink: 0; }',
+      '.btn-step:active { background-color: var(--divider-color, #ccc); }',
+      '.tile-select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--divider-color, #ccc); background-color: var(--card-background-color, #fff); color: var(--primary-text-color); font-size: 14px; font-weight: bold; cursor: pointer; box-sizing: border-box; }',
+      '.badge-status { font-size: 13px; font-weight: bold; color: var(--primary-color); text-transform: uppercase; }',
+      '.color-primary { color: #2196f3 !important; }',
+      '.ingrediente-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--divider-color, #e0e0e0); font-size: 14px; }',
+      '.ingrediente-nombre { font-weight: 500; }',
+      '.ingrediente-gramos { font-weight: bold; font-size: 16px; }',
+      '.badge-control { font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: bold; background-color: var(--secondary-background-color); color: var(--secondary-text-color); margin-left: 6px; text-transform: uppercase; }',
+      '.badge-activo { background-color: rgba(33, 150, 243, 0.15) !important; color: #2196f3 !important; border: 1px solid rgba(33, 150, 243, 0.3); }'
+    ].join('\n');
+
     const card = document.createElement('ha-card'); 
     this.content = document.createElement('div');
     card.appendChild(this.content); 
@@ -645,29 +687,80 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
     const sensorFisico = this._hass.states['sensor.sensor_ficico_instalado']?.state === 'true' || this._hass.states['sensor.sensor_fisico_instalado']?.state === 'true';
     const origenLevado = this._hass.states['select.origen_temperatura_levado']?.state || 'Manual (Slider)';
     const pctPrefermento = parseFloat(this._hass.states['number.prefermento']?.state || 0);
+    const tAguaIdeal = this._hass.states['sensor.pan_temperatura_agua_ideal']?.state || '---';
+    const tiempoLevado = this._hass.states['sensor.tiempo_de_levado_estimado']?.state || '---';
+    const horaFin = this._hass.states['sensor.hora_de_masa_lista_aproximada']?.state || '---';
 
     if (!this._htmlInyectado) {
-      const titleYaml = this.config && this.config.title ? `<div style="font-size: 24px; font-weight: normal; color: var(--primary-text-color); margin-bottom: 16px; padding: 4px 0 12px 0;">${escapeHtml(this.config.title)}</div>` : '';
-      
-      const secAgua = isEn ? 'IDEAL WATER TEMPERATURE' : 'TEMPERATURA IDEAL DEL AGUA';
+      const titleYaml = this.config && this.config.title ? '<div style="font-size: 24px; font-weight: normal; color: var(--primary-text-color); margin-bottom: 16px; padding: 4px 0 12px 0;">' + escapeHtml(this.config.title) + '</div>' : '';
+      const secAgua = isEn ? 'MIXING WATER TEMPERATURE' : 'TEMPERATURA AGUA AMASADO';
       const secLevado = isEn ? 'PROOFING TEMPERATURE' : 'TEMPERATURA DE LEVADO';
+      const secFermentacion = isEn ? 'PROOFING TIME' : 'TIEMPO DE FERMENTACIÓN';
+      const subFermentacion = isEn ? '(Formula yeast amount + Proofing temperature)' : '(Cantidad de levadura de la fórmula + Temperatura de levado)';
+      const lblCalc = isEn ? 'CALCULATED' : 'CÁLCULO';
+      const lblEstTime = isEn ? 'ESTIMATED PROOFING TIME' : 'TIEMPO ESTIMADO DE LEVADO';
+      const lblReadyTime = isEn ? 'APPROX READY TIME' : 'HORA APROXIMADA DE MASA LISTA';
 
-      this.content.innerHTML = `
-        ${titleYaml}
-        <div class="section-divider"><span>${secAgua}</span></div>
-        <div id="contenedor-masa"></div>
-        <div id="contenedor-ambiente-agua"></div>
-        <div id="contenedor-harina"></div>
-        <div id="contenedor-prefermento"></div>
-        <div id="contenedor-amasadora"></div>
-        
-        <div class="section-divider"><span>${secLevado}</span></div>
-        <div id="contenedor-origen-select"></div>
-        <div id="contenedor-ambiente-levado"></div>
-      `;
+      this.content.innerHTML = [
+        titleYaml,
+        '<div class="section-divider"><span>' + secAgua + '</span></div>',
+        '<div class="tile-row tile-row-resultado">',
+        '  <div class="tile-info">',
+        '    <span class="tile-state color-primary" style="margin-top: 0; font-size: 1.35rem;"><span id="val-agua-ideal-termica">---</span> °C</span>',
+        '  </div>',
+        '  <div class="badge-status color-primary">' + lblCalc + '</div>',
+        '</div>',
+        '<div id="contenedor-masa"></div>',
+        '<div id="contenedor-ambiente-agua"></div>',
+        '<div id="contenedor-harina"></div>',
+        '<div id="contenedor-prefermento"></div>',
+        '<div id="contenedor-amasadora"></div>',
+        '<div class="section-divider"><span>' + secLevado + '</span></div>',
+        '<div id="contenedor-origen-select"></div>',
+        '<div id="contenedor-ambiente-levado"></div>',
+        '<div class="section-divider" style="color: #ff9800;">',
+        '  <div>' + secFermentacion + '</div>',
+        '  <div style="font-size: 12px; font-weight: normal; color: var(--primary-text-color); text-transform: none; letter-spacing: 0; margin-top: 4px; opacity: 0.85;">' + subFermentacion + '</div>',
+        '</div>',
+        '<div class="ingrediente-row"><span class="ingrediente-nombre">' + lblEstTime + '</span><span class="ingrediente-gramos" id="val-tiempo-levado">---</span></div>',
+        '<div class="ingrediente-row" style="border-bottom: none;"><span class="ingrediente-nombre">' + lblReadyTime + '</span><span class="ingrediente-gramos" style="color: var(--success-color, #4caf50);" id="val-hora-fin">---</span></div>'
+      ].join('');
       
       this._htmlInyectado = true;
     }
+
+    const formatearHoraSegunHA = (horaStr) => {
+      if (!horaStr || !horaStr.includes(':')) return horaStr;
+      const partes = horaStr.trim().split(':');
+      const h = parseInt(partes[0], 10);
+      const m = partes[1];
+      if (isNaN(h)) return horaStr;
+
+      const timeFormat = this._hass?.locale?.time_format;
+      let usar12h = false;
+
+      if (timeFormat === '12') {
+        usar12h = true;
+      } else if (timeFormat === '24') {
+        usar12h = false;
+      } else {
+        const langUsuario = this._hass?.locale?.language || this._hass?.language || navigator.language || 'es';
+        usar12h = new Intl.DateTimeFormat(langUsuario, { hour: 'numeric' }).resolvedOptions().hour12 === true;
+      }
+
+      if (!usar12h) {
+        return String(h).padStart(2, '0') + ':' + m;
+      }
+
+      const sufijo = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return h12 + ':' + m + ' ' + sufijo;
+    };
+
+    const refEl = (id, txt) => { const el = this.shadowRoot.getElementById(id); if (el) el.textContent = txt; };
+    refEl('val-agua-ideal-termica', tAguaIdeal);
+    refEl('val-tiempo-levado', tiempoLevado);
+    refEl('val-hora-fin', formatearHoraSegunHA(horaFin));
 
     const actualizarSelectFila = (contenedorId, nombre, entidad) => {
       const targetDiv = this.shadowRoot.getElementById(contenedorId);
@@ -679,8 +772,8 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
       const opciones = entState.attributes['options'] || [];
       const valorSeleccionado = entState.state || '---';
       const selectExistente = targetDiv.querySelector('.tile-select');
-
       const opcionesStringActual = opciones.join(',');
+
       if (!selectExistente || targetDiv._cacheOpcionesSelect !== opcionesStringActual) {
         const containerDiv = document.createElement('div');
         containerDiv.className = 'tile-row tile-row-select';
@@ -692,13 +785,11 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
         selectEl.className = 'tile-select';
         
         opciones.forEach(opt => {
-            const option = document.createElement('option');
-            option.value = opt;
-            option.textContent = opt.toUpperCase();
-            if (opt === valorSeleccionado) {
-                option.selected = true;
-            }
-            selectEl.appendChild(option);
+          const option = document.createElement('option');
+          option.value = opt;
+          option.textContent = opt.toUpperCase();
+          if (opt === valorSeleccionado) option.selected = true;
+          selectEl.appendChild(option);
         });
         
         containerDiv.appendChild(selectEl);
@@ -708,10 +799,8 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
         targetDiv.querySelector('.tile-select').addEventListener('change', (e) => {
           this._hass.callService('select', 'select_option', { entity_id: entidad, option: e.target.value });
         });
-      } else {
-        if (this.shadowRoot.activeElement !== selectExistente && selectExistente.value !== valorSeleccionado) {
-          selectExistente.value = valorSeleccionado;
-        }
+      } else if (this.shadowRoot.activeElement !== selectExistente && selectExistente.value !== valorSeleccionado) {
+        selectExistente.value = valorSeleccionado;
       }
     };
 
@@ -730,16 +819,16 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
       const sliderExistente = targetDiv.querySelector('.custom-slider-input');
       
       if (!sliderExistente) {
-        targetDiv.innerHTML = `
-          <div class="tile-row">
-            <div class="tile-info"><span class="tile-name">${escapeHtml(nombre)}</span><span class="tile-state">${val}${sufijo}</span></div>
-            <div class="tile-control">
-              <button class="btn-step btn-minus">−</button>
-              <input type="range" class="custom-slider-input" min="${min}" max="${max}" step="${step}" value="${val}">
-              <button class="btn-step btn-plus">+</button>
-            </div>
-          </div>
-        `;
+        targetDiv.innerHTML = [
+          '<div class="tile-row">',
+          '  <div class="tile-info"><span class="tile-name">' + escapeHtml(nombre) + '</span><span class="tile-state">' + val + sufijo + '</span></div>',
+          '  <div class="tile-control">',
+          '    <button class="btn-step btn-minus">−</button>',
+          '    <input type="range" class="custom-slider-input" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '">',
+          '    <button class="btn-step btn-plus">+</button>',
+          '  </div>',
+          '</div>'
+        ].join('');
         
         const inputEl = targetDiv.querySelector('.custom-slider-input');
         const stateEl = targetDiv.querySelector('.tile-state');
@@ -752,7 +841,7 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
           const decimales = stepStr.includes('.') ? stepStr.split('.')[1].length : 0;
           nuevoValor = parseFloat(nuevoValor.toFixed(decimales));
           
-          stateEl.textContent = `${nuevoValor}${sufijo}`;
+          stateEl.textContent = nuevoValor + sufijo;
           inputEl.value = nuevoValor;
           this._hass.callService('number', 'set_value', { entity_id: entidad, value: nuevoValor });
         };
@@ -786,7 +875,7 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
             const stepStr = step.toString();
             const decimales = stepStr.includes('.') ? stepStr.split('.')[1].length : 0;
             valActual = parseFloat(valActual.toFixed(decimales));
-            stateEl.textContent = `${valActual}${sufijo}`;
+            stateEl.textContent = valActual + sufijo;
             inputEl.value = valActual;
 
             const ahora = Date.now();
@@ -829,10 +918,9 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
         if (this.shadowRoot.activeElement !== sliderExistente && !bloqueado) {
           sliderExistente.value = val;
           const stateEl = targetDiv.querySelector('.tile-state');
-          if (stateEl) stateEl.textContent = `${val}${sufijo}`;
+          if (stateEl) stateEl.textContent = val + sufijo;
         }
       }
-
     };
 
     actualizarSliderFila('contenedor-masa', isEn ? 'DOUGH TEMP.' : 'TEMP. MASA', 'number.temperatura_objetivo_masa');
@@ -841,18 +929,18 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
     if (divAmbAgua) {
       const lblAmb = isEn ? 'AMBIENT TEMP.' : 'TEMP. AMBIENTE';
       if (!sensorFisico) {
-        if (divAmbAgua) divAmbAgua.style.display = 'block';
+        divAmbAgua.style.display = 'block';
         actualizarSliderFila('contenedor-ambiente-agua', lblAmb, 'number.temperatura_ambiente');
       } else {
-        if (divAmbAgua) divAmbAgua.style.display = 'block';
+        divAmbAgua.style.display = 'block';
         const tAmbSens = this._hass.states['sensor.temperatura_real']?.state || '0';
         const lblSens = isEn ? 'PHYSICAL SENSOR' : 'SENSOR FÍSICO';
-        divAmbAgua.innerHTML = `
-          <div class="tile-row">
-            <div class="tile-info"><span class="tile-name">${lblAmb}</span><span class="tile-state">${tAmbSens} °C</span></div>
-            <div class="badge-status">${lblSens}</div>
-          </div>
-        `;
+        divAmbAgua.innerHTML = [
+          '<div class="tile-row">',
+          '  <div class="tile-info"><span class="tile-name">' + lblAmb + ' <span class="badge-control badge-activo">SENSOR</span></span><span class="tile-state">' + tAmbSens + ' °C</span></div>',
+          '  <div class="badge-status">' + lblSens + '</div>',
+          '</div>'
+        ].join('');
       }
     }
 
@@ -861,10 +949,10 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
     const divPref = this.shadowRoot.getElementById('contenedor-prefermento');
     if (divPref) {
       if (pctPrefermento > 0) {
-        if (divPref) divPref.style.display = 'block';
+        divPref.style.display = 'block';
         actualizarSliderFila('contenedor-prefermento', isEn ? 'PREFERMENT TEMP.' : 'TEMP. PREFERMENTO', 'number.temperatura_prefermento');
       } else {
-        if (divPref) divPref.style.display = 'none';
+        divPref.style.display = 'none';
       }
     }
 
@@ -873,11 +961,11 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
     const divOrigen = this.shadowRoot.getElementById('contenedor-origen-select');
     if (divOrigen) {
       if (sensorFisico) {
-        if (divOrigen) divOrigen.style.display = 'block';
+        divOrigen.style.display = 'block';
         const lblSel = isEn ? 'Select temperature source' : 'Selecciona origen de temperatura';
         actualizarSelectFila('contenedor-origen-select', lblSel, 'select.origen_temperatura_levado');
       } else {
-        if (divOrigen) divOrigen.style.display = 'none';
+        divOrigen.style.display = 'none';
       }
     }
 
@@ -885,32 +973,33 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
     if (divAmbLevado) {
       const lblAmb = isEn ? 'AMBIENT TEMP.' : 'TEMP. AMBIENTE';
       if (sensorFisico) {
-        if (divAmbLevado) divAmbLevado.style.display = 'block';
+        divAmbLevado.style.display = 'block';
         if (origenLevado === 'Sensor Físico') {
           const tReal = this._hass.states['sensor.temperatura_real']?.state || '0';
           const lblReal = isEn ? 'REAL READING' : 'LECTURA REAL';
-          divAmbLevado.innerHTML = `
-            <div class="tile-row">
-              <div class="tile-info"><span class="tile-name">${lblAmb}</span><span class="tile-state">${tReal} °C</span></div>
-              <div class="badge-status">${lblReal}</div>
-            </div>
-          `;
+          divAmbLevado.innerHTML = [
+            '<div class="tile-row">',
+            '  <div class="tile-info"><span class="tile-name">' + lblAmb + ' <span class="badge-control badge-activo">SENSOR</span></span><span class="tile-state">' + tReal + ' °C</span></div>',
+            '  <div class="badge-status">' + lblReal + '</div>',
+            '</div>'
+          ].join('');
         } else if (origenLevado === 'Manual (Slider)') {
           actualizarSliderFila('contenedor-ambiente-levado', isEn ? 'MANUAL ADJUST' : 'AJUSTE MANUAL', 'number.temperatura_ambiente');
         }
       } else {
-        if (divAmbLevado) divAmbLevado.style.display = 'block';
+        divAmbLevado.style.display = 'block';
         actualizarSliderFila('contenedor-ambiente-levado', lblAmb, 'number.temperatura_ambiente');
       }
     }
   }
 
-  getCardSize() { return 6; }
+  getCardSize() { return 8; }
 }
 customElements.define('porcentaje-panadero-control-termico-card', PorcentajePanaderoControlTermicoCard);
 
 
 
+// PorcentajePanaderoCalculadoraCard
 
 class PorcentajePanaderoCalculadoraCard extends HTMLElement {
   constructor() { 
@@ -949,8 +1038,6 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
       this._escuchaHarinasCalculadoraRegistrada = true;
     }
   }
-
-
 
   initCard() {
     const style = document.createElement('style');
@@ -1034,7 +1121,8 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
         ${titleYaml}
         <div id="slider-masa-objetivo"></div>
 
-        <div class="section-divider color-orange"><ha-icon icon="mdi:barley"></ha-icon><span>${secPorcentajes}</span></div>
+        <div class="section-divider color-orange"><span>${secPorcentajes}</span></div>
+		
         <div id="combo-h1"></div>
         <div id="combo-h2"></div>
         <div id="combo-h3"></div>
@@ -1119,8 +1207,6 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
       }
       targetDiv.style.display = 'block';
     };
-
-
 
     const actualizarSliderFila = (contenedorId, nombre, entidad, sufijo = '%', manualStep = null, claseColorSlider = 'slider-orange') => {
       const targetDiv = this.shadowRoot.getElementById(contenedorId);
