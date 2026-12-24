@@ -217,6 +217,7 @@ class PorcentajePanaderoFormulaCard extends HTMLElement {
     });
   }
   getCardSize() { return 6; }
+  getGridOptions() { return { columns: 12, min_columns: 6 }; }
 }
 customElements.define('porcentaje-panadero-formula-card', PorcentajePanaderoFormulaCard);
 
@@ -278,7 +279,7 @@ class PorcentajePanaderoInfoCard extends HTMLElement {
 
       this.content.innerHTML = `
         ${titleYaml}
-        <div class="panel-section" style="border-left-color: var(--success-color, #4caf50); color: var(--success-color, #4caf50);">${isEn ? 'TOTALS SUMMARY' : 'RESUMEN DE TOTALES'}</div>
+        <div class="panel-section" style="border-left-color: var(--success-color, #4caf50); color: var(--success-color, #4caf50);">${isEn ? 'SUMMARY' : 'RESUMEN'}</div>
         <div id="lista-totales-dinamica"></div>
       `;
       this._htmlInyectado = true;
@@ -304,8 +305,8 @@ class PorcentajePanaderoInfoCard extends HTMLElement {
       listaTotales.innerHTML = html;
     }
   }
-
   getCardSize() { return 4; }
+  getGridOptions() { return { columns: 12, min_columns: 6 }; }
 }
 customElements.define('porcentaje-panadero-info-card', PorcentajePanaderoInfoCard);
 
@@ -619,8 +620,8 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
       this._escuchaHarinasRegistrada = true;
     }
   }
-
   getCardSize() { return 11; }
+  getGridOptions() { return { columns: 12, min_columns: 6 }; }
 }
 customElements.define('porcentaje-panadero-control-panel-card', PorcentajePanaderoControlPanelCard);
 
@@ -992,8 +993,8 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
       }
     }
   }
-
   getCardSize() { return 8; }
+  getGridOptions() { return { columns: 12, min_columns: 6 }; }
 }
 customElements.define('porcentaje-panadero-control-termico-card', PorcentajePanaderoControlTermicoCard);
 
@@ -1653,8 +1654,343 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
       if (divHidratReal) divHidratReal.style.display = 'none';
     }
   }
-
   getCardSize() { return 12; }
+  getGridOptions() { return { columns: 12, min_columns: 6 }; }
+}
+customElements.define('porcentaje-panadero-calculadora-card', PorcentajePanaderoCalculadoraCard);
+
+
+
+// PorcentajePanaderoExpanderCard
+
+const PP_EXPANDER_PRESETS = {
+  'custom:porcentaje-panadero-formula-card': {
+    title_es: 'FÓRMULA',
+    title_en: 'FORMULA',
+    icon: 'mdi:file-document-edit',
+    icon_color: 'var(--success-color, #4caf50)'
+  },
+  'custom:porcentaje-panadero-calculadora-card': {
+    title_es: 'CALCULADORA PORCENTAJE PANADERO',
+    title_en: "BAKER'S PERCENTAGE CALCULATOR",
+    icon: 'mdi:calculator',
+    icon_color: 'var(--success-color, #4caf50)'
+  },
+  'custom:porcentaje-panadero-control-termico-card': {
+    title_es: 'CONTROL TÉRMICO',
+    title_en: 'THERMAL CONTROL',
+    icon: 'mdi:thermometer',
+    icon_color: 'var(--error-color, #db4437)'
+  },
+  'custom:porcentaje-panadero-info-card': {
+    title_es: 'FICHA DE TOTALES',
+    title_en: 'TOTALS SHEET',
+    icon: 'mdi:information',
+    icon_color: 'var(--primary-text-color)'
+  },
+  'custom:porcentaje-panadero-control-panel-card': {
+    title_es: 'PANEL DE CONTROL',
+    title_en: 'CONTROL PANEL',
+    icon: 'mdi:view-dashboard-edit',
+    icon_color: null
+  }
+};
+
+class PorcentajePanaderoExpanderCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this._config = null;
+    this._hass = null;
+    this._open = false;
+    this._childCard = null;
+    this._initialized = false;
+    this._editMode = false;
+  }
+
+  setConfig(config) {
+    const cardType = config.card_type || config.cards?.[0]?.type || 'custom:porcentaje-panadero-formula-card';
+    this._config = {
+      card_type: cardType,
+      expanded: Boolean(config.expanded ?? false),
+      show_arrow: Boolean(config.show_arrow ?? false),
+      title: config.title ?? null,
+      icon: config.icon ?? null,
+      icon_color: config.icon_color ?? null
+    };
+    this._open = this._config.expanded;
+    this._initialized = false;
+    this._childCard = null;
+    if (this._hass) this._initCard();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._childCard) this._childCard.hass = hass;
+    if (!this._initialized && this._config) {
+      this._initCard();
+    }
+  }
+
+  set editMode(val) {
+    this._editMode = Boolean(val);
+    this._syncState();
+  }
+
+  connectedCallback() {
+    let el = this;
+    while (el) {
+      if (el.editMode === true || el.hasAttribute?.('edit-mode') || el.classList?.contains('edit-mode')) {
+        this._editMode = true;
+        break;
+      }
+      el = el.parentElement || el.getRootNode?.()?.host;
+    }
+    this._syncState();
+  }
+
+  _getPreset() {
+    return PP_EXPANDER_PRESETS[this._config.card_type] || PP_EXPANDER_PRESETS['custom:porcentaje-panadero-formula-card'];
+  }
+
+  _initCard() {
+    if (!this._config || !this._hass) return;
+    const isEn = (this._hass.language || 'es').startsWith('en');
+    const preset = this._getPreset();
+
+    const title = this._config.title || (isEn ? preset.title_en : preset.title_es);
+    const icon = this._config.icon || preset.icon;
+    const iconColor = this._config.icon_color || preset.icon_color || 'var(--state-icon-color, var(--primary-color))';
+    const alwaysOpen = Boolean(this._config.expanded);
+    const showArrow = Boolean(this._config.show_arrow) && !alwaysOpen;
+
+    const tag = this._config.card_type.startsWith('custom:')
+      ? this._config.card_type.slice(7)
+      : 'hui-' + this._config.card_type + '-card';
+
+    const child = document.createElement(tag);
+    if (typeof child.setConfig === 'function') {
+      child.setConfig({ type: this._config.card_type });
+    }
+    child.hass = this._hass;
+    this._childCard = child;
+
+    const style = document.createElement('style');
+    style.textContent = [
+      ':host { display: block; width: 100%; }',
+      'ha-card { overflow: hidden; box-shadow: none !important; }',
+      '.pp-exp-header { display: flex; align-items: center; min-height: 80px; padding: 12px 16px; gap: 12px; cursor: ' + (alwaysOpen ? 'default' : 'pointer') + '; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; box-sizing: border-box; }',
+      '.pp-exp-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: ' + iconColor + '; }',
+      '.pp-exp-title { flex: 1; font-size: 14px; font-weight: 500; line-height: 1.25; color: var(--primary-text-color); text-transform: uppercase; }',
+      '.pp-exp-chevron { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--secondary-text-color); transition: transform 0.24s cubic-bezier(0.2, 0, 0, 1); }',
+      '.pp-exp-chevron.open { transform: rotate(180deg); }',
+      '.pp-exp-content { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.24s cubic-bezier(0.2, 0, 0, 1); }',
+      '.pp-exp-content.open { grid-template-rows: 1fr; }',
+      '.pp-exp-inner { min-height: 0; overflow: hidden; }',
+      '.pp-exp-slot > * { display: block; width: 100%; --ha-card-background: transparent; --card-background-color: transparent; --ha-card-border-width: 0px; --ha-card-border-radius: 0px; --ha-card-box-shadow: none; }'
+    ].join('\n');
+
+    this.shadowRoot.innerHTML = '';
+    this.shadowRoot.appendChild(style);
+
+    const arrowHtml = showArrow
+      ? '<ha-icon class="pp-exp-chevron" id="pp-chevron" icon="mdi:chevron-down"></ha-icon>'
+      : '';
+
+    const card = document.createElement('ha-card');
+    card.innerHTML = [
+      '<div class="pp-exp-header" id="pp-header">',
+      '  <ha-icon class="pp-exp-icon" icon="' + escapeHtml(icon) + '"></ha-icon>',
+      '  <span class="pp-exp-title">' + escapeHtml(title) + '</span>',
+      arrowHtml,
+      '</div>',
+      '<div class="pp-exp-content" id="pp-content">',
+      '  <div class="pp-exp-inner">',
+      '    <div class="pp-exp-slot" id="pp-slot"></div>',
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    this.shadowRoot.appendChild(card);
+
+    const slot = this.shadowRoot.getElementById('pp-slot');
+    slot.appendChild(child);
+
+    const stripChildCardBorder = () => {
+      const innerHaCard = child.shadowRoot?.querySelector('ha-card');
+      if (innerHaCard) {
+        innerHaCard.style.setProperty('background', 'transparent', 'important');
+        innerHaCard.style.setProperty('border', 'none', 'important');
+        innerHaCard.style.setProperty('box-shadow', 'none', 'important');
+        innerHaCard.style.setProperty('padding-top', '0px', 'important');
+      }
+    };
+    requestAnimationFrame(stripChildCardBorder);
+    setTimeout(stripChildCardBorder, 100);
+
+    if (!alwaysOpen) {
+      this.shadowRoot.getElementById('pp-header').addEventListener('click', () => {
+        this._open = !this._open;
+        this._syncState();
+      });
+    }
+
+    this._initialized = true;
+    this._syncState();
+  }
+
+  _syncState() {
+    const isOpen = this._editMode || this._open;
+    const content = this.shadowRoot?.getElementById('pp-content');
+    const chevron = this.shadowRoot?.getElementById('pp-chevron');
+    if (content) content.classList.toggle('open', isOpen);
+    if (chevron) chevron.classList.toggle('open', isOpen);
+  }
+
+  getCardSize() {
+    if (!this._open && !this._editMode) return 2;
+    return 1 + (typeof this._childCard?.getCardSize === 'function' ? this._childCard.getCardSize() : 6);
+  }
+
+  getGridOptions() {
+    return {
+      columns: 12,
+      min_columns: 6
+    };
+  }
+
+  static getConfigElement() {
+    return document.createElement('porcentaje-panadero-expander-card-editor');
+  }
+
+  static getStubConfig() {
+    return {
+      card_type: 'custom:porcentaje-panadero-formula-card',
+      expanded: false,
+      show_arrow: false
+    };
+  }
 }
 
-customElements.define('porcentaje-panadero-calculadora-card', PorcentajePanaderoCalculadoraCard);
+class PorcentajePanaderoExpanderCardEditor extends HTMLElement {
+  constructor() {
+    super();
+    this._config = {};
+    this._hass = null;
+    this._rendered = false;
+  }
+
+  setConfig(config) {
+    this._config = { ...config };
+    if (!this._rendered) {
+      this._render();
+      this._rendered = true;
+    } else {
+      this._syncValues();
+    }
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (!this._rendered && this._config) {
+      this._render();
+      this._rendered = true;
+    }
+  }
+
+  _render() {
+    const isEn = (this._hass?.language || 'es').startsWith('en');
+    const currentType = this._config.card_type || this._config.cards?.[0]?.type || 'custom:porcentaje-panadero-formula-card';
+    const isExpanded = Boolean(this._config.expanded ?? false);
+    const showArrow = Boolean(this._config.show_arrow ?? false);
+
+    const optionsHtml = Object.keys(PP_EXPANDER_PRESETS).map((typeKey) => {
+      const preset = PP_EXPANDER_PRESETS[typeKey];
+      const label = isEn ? preset.title_en : preset.title_es;
+      const selected = typeKey === currentType ? 'selected' : '';
+      return '<option value="' + typeKey + '" ' + selected + '>' + escapeHtml(label) + '</option>';
+    }).join('');
+
+    const infoDesc = isEn
+      ? 'If you do not want to use this container as a collapsible card, you can enable "Always open" to display it as a single standard card.'
+      : 'Si no quieres usar este contenedor como desplegable, puedes activar "Siempre abierta", de este modo la verás como si fuera una tarjeta única.';
+
+    this.innerHTML = [
+      '<div style="display: flex; flex-direction: column; gap: 16px; padding: 8px 0;">',
+      '  <div style="display: flex; flex-direction: column; gap: 6px;">',
+      '    <label style="font-size: 14px; font-weight: 500; color: var(--primary-text-color);">' + (isEn ? 'Select Baker Percentage card' : 'Selecciona la tarjeta de Porcentaje Panadero') + '</label>',
+      '    <select id="pp-exp-select" style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--secondary-background-color); color: var(--primary-text-color); font-size: 14px; font-weight: 500;">',
+      optionsHtml,
+      '    </select>',
+      '  </div>',
+      '  <div style="display: flex; align-items: center; justify-content: space-between; padding: 4px 0;">',
+      '    <label style="font-size: 14px; font-weight: 500; color: var(--primary-text-color);">' + (isEn ? 'Show dropdown arrow' : 'Mostrar flecha desplegable') + '</label>',
+      '    <ha-switch id="pp-exp-arrow" ' + (showArrow ? 'checked' : '') + '></ha-switch>',
+      '  </div>',
+      '  <div style="display: flex; align-items: center; justify-content: space-between; padding: 4px 0;">',
+      '    <label style="font-size: 14px; font-weight: 500; color: var(--primary-text-color);">' + (isEn ? 'Always open' : 'Siempre abierta') + '</label>',
+      '    <ha-switch id="pp-exp-expanded" ' + (isExpanded ? 'checked' : '') + '></ha-switch>',
+      '  </div>',
+      '  <div style="margin-top: 8px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--divider-color); background: var(--secondary-background-color, rgba(255,255,255,0.03));">',
+      '    <div style="display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: var(--secondary-text-color); line-height: 1.4;">',
+      '      <ha-icon icon="mdi:information-outline" style="--mdc-icon-size: 18px; color: var(--primary-color); flex-shrink: 0; margin-top: 1px;"></ha-icon>',
+      '      <span>' + infoDesc + '</span>',
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    this.querySelector('#pp-exp-select').addEventListener('change', (e) => {
+      this._config = {
+        ...this._config,
+        card_type: e.target.value
+      };
+      delete this._config.cards;
+      this._fireChanged();
+    });
+
+    this.querySelector('#pp-exp-arrow').addEventListener('change', (e) => {
+      this._config = {
+        ...this._config,
+        show_arrow: e.target.checked
+      };
+      this._fireChanged();
+    });
+
+    this.querySelector('#pp-exp-expanded').addEventListener('change', (e) => {
+      this._config = {
+        ...this._config,
+        expanded: e.target.checked
+      };
+      this._fireChanged();
+    });
+  }
+
+  _syncValues() {
+    const sel = this.querySelector('#pp-exp-select');
+    const swArrow = this.querySelector('#pp-exp-arrow');
+    const swExp = this.querySelector('#pp-exp-expanded');
+    if (sel) sel.value = this._config.card_type || this._config.cards?.[0]?.type || 'custom:porcentaje-panadero-formula-card';
+    if (swArrow) swArrow.checked = Boolean(this._config.show_arrow ?? false);
+    if (swExp) swExp.checked = Boolean(this._config.expanded ?? false);
+  }
+
+  _fireChanged() {
+    this.dispatchEvent(new CustomEvent('config-changed', {
+      detail: { config: this._config },
+      bubbles: true,
+      composed: true
+    }));
+  }
+}
+
+customElements.define('porcentaje-panadero-expander-card', PorcentajePanaderoExpanderCard);
+customElements.define('porcentaje-panadero-expander-card-editor', PorcentajePanaderoExpanderCardEditor);
+
+window.customCards = window.customCards || [];
+window.customCards.push({
+  type: 'porcentaje-panadero-expander-card',
+  name: 'Porcentaje Panadero Card',
+  preview: true,
+  description: 'All-in-one collapsible and configurable card for Baker Percentage.'
+});
