@@ -76,9 +76,9 @@ De este modo no tienes mas que añadir la tarjeta Porcentaje Panadero Card a tu 
 
 ### Instalación manual:
 
-1. Ve a **Configuración** ➔ **Marketpalace**.
+1. Ve a **Configuración** ➔ **Marketplace**.
 2. En la esquina superior derecha selecciona **Añadir desde enlace**.
-3. Pega la URL de este repositorio: `https://github.com/DelBierzo/porcentaje_panadero` (Si te pregunta, selecciona **Integración** y haz clic en **Añadir**.
+3. Pega la URL de este repositorio: `https://github.com/DelBierzo/porcentaje_panadero` (Si te pregunta, selecciona **Integración** y haz clic en **Añadir**).
 4. Ahora busca el repositorio **Porcentaje Panadero**, e instala.
 
 5. Si no se añade automáticamente, asegúrate de añadir el recurso correspondiente:
@@ -92,9 +92,9 @@ De este modo no tienes mas que añadir la tarjeta Porcentaje Panadero Card a tu 
 
 ## 📝 Notas Importantes sobre el Sensor Físico de Temperatura
 
-Si durante la instalación inicial del asistente configuras un **sensor de temperatura físico** (Zigbee, Wi-Fi, etc.) en lugar del slider manual, ten en cuenta el siguiente:
+Si durante la instalación inicial del asistente configuras un **sensor de temperatura físico** (Zigbee, Wi-Fi, etc.) en lugar del ajuste manual, ten en cuenta lo siguiente:
 
-* **Para la temperatura ideal del agua, siempre se tiene en cuenta la temperatura del sensor fisico (temperatura ambiente "real"), en cambio tienes la opccion de alternar entre sensor fisico / manual, para la temperatura de levado, pudiendo elegir otro lugar donde llevar a cabo la fermentacion de la masa.** 
+* **Para la temperatura ideal del agua siempre se tiene en cuenta la lectura del sensor físico (temperatura ambiente «real»); en cambio, para la temperatura de levado tienes la opción de alternar entre el sensor físico y el ajuste manual, permitiéndote elegir otro lugar donde llevar a cabo la fermentación de la masa.**
 
 
 ### 🎛️ Interfaz Visual (Lovelace)
