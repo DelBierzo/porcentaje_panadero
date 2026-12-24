@@ -1,21 +1,21 @@
 <p align="left"> 
   <img src="https://github.com/DelBierzo/porcentaje_panadero/blob/main/custom_components/porcentaje_panadero/brand/icon.png" width="300" alt="Porcentaje Panadero Logo" />
 </p>
- 
-## Porcentaje Panadero / Baker's Percentage (Home Assistant)
+
+### 🌐 Porcentaje Panadero
 
 Herramienta avanzada para calcular masas de pan basada en el porcentaje panadero, diseñada para integrarse de forma nativa en tu panel de Home Assistant.
 
----
+### 🌐 Baker's Percentage [English Abstract (Marketplace Compliance)]
 
-## 🌐 English Abstract (HACS Compliance)
 **Baker's Percentage** is an advanced custom integration for Home Assistant that turns your smart home into a professional bakery station. It dynamically scales flours, liquids, preferments, and extra ingredients based on bakers' percentages, targeting precise final dough weights. It features automated **Tang-Zhong** scaling with mixed-scald milk back-up, hidden liquid compensation (eggs/milk), Arrhenius proofing speed estimations, and secure native recipe persistence via Home Assistant Store.
 
----
+
 
 ## ✨ Características / Features
 
 ### 🇪🇸 Castellano
+
 * **Gestión Total:** Añade, crea, guarda y modifica tus fórmulas fácilmente desde la interfaz.
 * **Motor Matemático Reactivo:** Introduce la cantidad de masa final (hasta 10 kg) y observa cómo se recalculan al milisegundo los gramos netos de harinas, agua, sal, levaduras e ingredientes enriquecidos.
 * **Escaldado Oriental Tang-Zhong / Yudane:** Automatización del engrudo en relación 1:5 descontando la harina y el líquido de la báscula principal con selector dinámico de agua o leche.
@@ -31,6 +31,7 @@ Herramienta avanzada para calcular masas de pan basada en el porcentaje panadero
 ---
 
 ### 🇬🇧 English
+
 * **Total Management:** Easily add, create, save, and modify your formulas from the interface.
 * **Reactive Math Engine:** Enter the final dough mass (up to 10 kg). Watch net grams of flour, water, salt, yeast, and enriched ingredients recalculate instantly.
 * **Tang-Zhong / Yudane Scalding:** Automated roux calculation at a 1:5 ratio. Automatically deducts flour and liquid from the main scale with a dynamic water/milk selector.
@@ -71,6 +72,7 @@ Define en gramos la cantidad de **masa final** que deseas y, en **porcentaje**, 
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DelBierzo&repository=porcentaje_panadero)
 
+De este modo no tienes mas que añadir la tarjeta Porcentaje Panadero Card a tu panel de control.
 
 ### Instalación manual:
 
@@ -87,15 +89,6 @@ Define en gramos la cantidad de **masa final** que deseas y, en **porcentaje**, 
 	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.1.0`
 	* **Tipo de recurso:** Módulo JavaScript (`JavaScript Module`)
 
-Con esto incorporamos las tarjetas:
-
-```
-type: custom:porcentaje-panadero-calculadora-card
-type: custom:porcentaje-panadero-formula-card
-type: custom:porcentaje-panadero-control-termico-card
-type: custom:porcentaje-panadero-info-card
-type: custom:porcentaje-panadero-control-panel-card
-```
 
 ## 📝 Notas Importantes sobre el Sensor Físico de Temperatura
 
@@ -104,18 +97,20 @@ Si durante la instalación inicial del asistente configuras un **sensor de tempe
 * **Para la temperatura ideal del agua, siempre se tiene en cuenta la temperatura del sensor fisico (temperatura ambiente "real"), en cambio tienes la opccion de alternar entre sensor fisico / manual, para la temperatura de levado, pudiendo elegir otro lugar donde llevar a cabo la fermentacion de la masa.** 
 
 
-## 🎛️ Tarjetas Lovelace (Modos de Uso)
+### 🎛️ Interfaz Visual (Lovelace)
 
-La integración genera de forma automática **78 entidades nativas** que puedes explotar en tu interfaz a través de dos modalidades:
+La integración genera de forma automática **78 entidades nativas** y registra su propia tarjeta todo-en-uno (**`Porcentaje Panadero Card`**).
 
-### 🔹 Modo Básico : [`tarjeta básica`](https://github.com/DelBierzo/porcentaje_panadero/blob/main/castellano/Tarjeta_Lovelace_Basica.yaml)
+#### 🔹 Configuración desde el Editor Visual
 
-Exprime al máximo la interfaz visual, requiere la descarga previa del complemento "expander-card" desde **Marketpalace**:
-
-* 📦 [expander-card](https://github.com/MelleD/lovelace-expander-card) — Menús desplegables de la interfaz.
-
-### 🔸 Modo Avanzado: [`tarjeta avanzada`](https://github.com/DelBierzo/porcentaje_panadero/blob/main/castellano/Tarjeta_Lovelace_Avanzada.yaml)
-
+1. Pulsa en **Añadir tarjeta** en tu panel de control y busca **`Porcentaje Panadero Card`**.
+2. Elige en el desplegable cuál de los **5 módulos** quieres mostrar:
+   * **Fórmula**: Pesos netos calculados para el escaldado, prefermento y amasado final.
+   * **Calculadora Porcentaje Panadero**: Ajuste interactivo de peso total, harinas, hidratación, prefermentos y extras.
+   * **Control Térmico**: Cálculo de temperatura del agua de amasado y estimación del tiempo de levado.
+   * **Ficha de Totales**: Resumen consolidado de gramos y porcentajes totales.
+   * **Panel de Control**: Gestión de fórmulas guardadas y base de datos de harinas.
+3. Repite los pasos para añadir los módulos restantes!
 ---
 
 ## 🇬🇧 English
@@ -138,6 +133,7 @@ Define the **final dough weight** in grams and the rest of the calculation value
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DelBierzo&repository=porcentaje_panadero)
 
+This way, all you need to do is add the **Porcentaje Panadero Card** to your dashboard.
 
 ### Manual Installation:
 
@@ -154,16 +150,6 @@ Define the **final dough weight** in grams and the rest of the calculation value
 	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.1.0`
 	* **Resource type:** JavaScript Module (`JavaScript Module`)
 
-With this, we add the cards:
-
-```
-type: custom:porcentaje-panadero-calculadora-card
-type: custom:porcentaje-panadero-formula-card
-type: custom:porcentaje-panadero-control-termico-card
-type: custom:porcentaje-panadero-info-card
-type: custom:porcentaje-panadero-control-panel-card
-```
----
 
 ## 📝 Important Notes on the Physical Temperature Sensor
 
@@ -172,18 +158,20 @@ If during the initial setup wizard you configure a **physical temperature sensor
 * **For the ideal water temperature, the physical sensor's temperature ("real" ambient temperature) is always taken into account. On the other hand, you have the option to toggle between the physical sensor and the manual slider for the proofing temperature, allowing you to choose a different location to ferment your dough.** 
 
 
-## 🎛️ Lovelace Cards (Usage Modes)
+### 🎛️ Lovelace UI
 
-The integration automatically generates **78 native entities** that you can utilize in your interface through two modes:
+The integration automatically generates **78 native entities** and registers its own all-in-one card (**`Porcentaje Panadero Card`**).
 
-### 🔹 Basic Mode : [`basic card`](https://github.com/DelBierzo/porcentaje_panadero/blob/main/castellano/Tarjeta_Lovelace_Basica.yaml)
+#### 🔹 Visual Editor Setup
 
-Get the most out of the UI by installing 'expander-card' from **Marketpalace** first.
-
-* 📦 [expander-card](https://github.com/MelleD/lovelace-expander-card) — Manage drop-down menus in the interface.
-  
-### 🔸 Advanced Mode: [`advanced card`](https://github.com/DelBierzo/porcentaje_panadero/blob/main/castellano/Tarjeta_Lovelace_Avanzada.yaml)
-
+1. Click **Add Card** on your dashboard and search for **`Porcentaje Panadero Card`**.
+2. Choose which of the **5 modules** you want to display from the dropdown menu:
+   * **Formula**: Net calculated weights for scalding, preferment, and final kneading.
+   * **Baker's Percentage Calculator**: Interactive sliders for total dough weight, flours, hydration, preferments, and extras.
+   * **Thermal Control**: Mixing water temperature calculation and proofing time estimation.
+   * **Totals Sheet**: Consolidated summary of total grams and percentages.
+   * **Control Panel**: Saved formulas manager and flour inventory database.
+3. Repeat these steps to add the remaining modules!
 ---
 
 ## 🛠️ Desarrollo Local y Contribuciones / Contributions
