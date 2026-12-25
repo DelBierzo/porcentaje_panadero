@@ -63,7 +63,7 @@ This way, all you need to do is add the **Porcentaje Panadero Card** to your das
 	Settings > Dashboards > Resources
 
 	ADD RESOURCE
-	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.1.0`
+	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.2.0`
 	* **Resource type:** JavaScript Module (`JavaScript Module`)
 
 
@@ -148,7 +148,7 @@ De este modo no tienes mas que añadir la tarjeta Porcentaje Panadero Card a tu 
 	Configuración > Paneles > Recursos
 
 	AÑADIR RECURSO
-	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.1.0`
+	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.2.0`
 	* **Tipo de recurso:** Módulo JavaScript (`JavaScript Module`)
 
 
