@@ -7,7 +7,6 @@
   ![HACS Custom](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg?style=for-the-badge)
   ![Licencia MIT](https://img.shields.io/github/license/DelBierzo/porcentaje_panadero?style=for-the-badge&color=blue)
   ![GitHub Release](https://img.shields.io/github/v/release/DelBierzo/porcentaje_panadero?style=for-the-badge&color=orange)
-  ![Descargas ultima](https://img.shields.io/github/downloads/DelBierzo/porcentaje_panadero/latest/total?style=for-the-badge&color=0969da&label=downloads%20last%20version)
   ![Descargas totales](https://img.shields.io/github/downloads/DelBierzo/porcentaje_panadero/total?style=for-the-badge&color=brightgreen&label=total%20downloads)
 
 </p>
