@@ -1,0 +1,25 @@
+name: Build Release Zip
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create integration zip
+        run: |
+          cd custom_components/porcentaje_panadero
+          zip -r ../../porcentaje_panadero.zip .
+
+      - name: Upload zip to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: porcentaje_panadero.zip
