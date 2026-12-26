@@ -29,6 +29,7 @@
 * **Dual-Way Thermal Algorithm:** Calculates the ideal kneading water temperature by constantly tracking your physical Zigbee kitchen thermometer, while independently estimating proofing time based on your chosen environment (live counter-top or manual chamber consign slider).
 * **Exponential Biological Kinetics:** Integrates a proofing speed engine based on true Arrhenius (Van 't Hoff) thermodynamic curves. It yields highly accurate time predictions for both standard room fermentation (24°C) and extreme cold retardation in fridges (5°C) for extended dough maturations.
 * **Recipes** Secure native recipes persistence via Home Assistant Store.
+* **Preparation & Notes Notebook:** Save step-by-step preparation notes with Markdown formatting per recipe.
 
 
 ### ⚙️ Configuration Parameters
@@ -62,7 +63,7 @@ This way, all you need to do is add the **Porcentaje Panadero Card** to your das
 	Settings > Dashboards > Resources
 
 	ADD RESOURCE
-	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.2.0`
+	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.5.0`
 	* **Resource type:** JavaScript Module (`JavaScript Module`)
 
 
@@ -80,12 +81,13 @@ The integration automatically generates **78 native entities** and registers its
 #### 🔹 Visual Editor Setup
 
 1. Click **Add Card** on your dashboard and search for **`Porcentaje Panadero Card`**.
-2. Choose which of the **5 modules** you want to display from the dropdown menu:
+2. Choose which of the **6 modules** you want to display from the dropdown menu:
    * **Formula**: Net calculated weights for scalding, preferment, and final kneading.
    * **Baker's Percentage Calculator**: Interactive sliders for total dough weight, flours, hydration, preferments, and extras.
    * **Thermal Control**: Mixing water temperature calculation and proofing time estimation.
    * **Totals Sheet**: Consolidated summary of total grams and percentages.
    * **Control Panel**: Saved formulas manager and flour inventory database.
+   * **Preparation / Notes**: Step-by-step recipe notes with Markdown formatting.
 3. Repeat these steps to add the remaining modules!
 
 
@@ -114,6 +116,7 @@ Herramienta avanzada para calcular masas de pan basada en el porcentaje panadero
 * **Algoritmo Térmico de Doble Vía:** Calcula la temperatura ideal del agua de amasado monitorizando de forma constante tu cocina (vía termómetro físico Zigbee), mientras que el tiempo de fermentación se calcula de forma independiente según el entorno elegido (encimera real o slider manual para consigna de cámara).
 * **Cinética Biológica Exponencial:** Integra un motor de estimación de levado basado en las curvas termodinámicas reales de Arrhenius (Van 't Hoff). Ofrece predicciones exactas tanto a temperatura ambiente estándar de obrador (24°C) como en aletargamiento de frío extremo en nevera (5°C) para fermentaciones prolongadas.
 * **Recetas** Asegura la persistencia de recetas nativas a través de Home Assistant Store.
+* **Cuaderno de Elaboración y Notas:** Guarda el paso a paso de cada receta o notas con formato Markdown.
 
 
 ### ⚙️ Parámetros de Configuración
@@ -147,7 +150,7 @@ De este modo no tienes mas que añadir la tarjeta Porcentaje Panadero Card a tu 
 	Configuración > Paneles > Recursos
 
 	AÑADIR RECURSO
-	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.2.0`
+	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.5.0`
 	* **Tipo de recurso:** Módulo JavaScript (`JavaScript Module`)
 
 
@@ -165,12 +168,13 @@ La integración genera de forma automática **78 entidades nativas** y registra 
 #### 🔹 Configuración desde el Editor Visual
 
 1. Pulsa en **Añadir tarjeta** en tu panel de control y busca **`Porcentaje Panadero Card`**.
-2. Elige en el desplegable cuál de los **5 módulos** quieres mostrar:
+2. Elige en el desplegable cuál de los **6 módulos** quieres mostrar:
    * **Fórmula**: Pesos netos calculados para el escaldado, prefermento y amasado final.
    * **Calculadora Porcentaje Panadero**: Ajuste interactivo de peso total, harinas, hidratación, prefermentos y extras.
    * **Control Térmico**: Cálculo de temperatura del agua de amasado y estimación del tiempo de levado.
    * **Ficha de Totales**: Resumen consolidado de gramos y porcentajes totales.
    * **Panel de Control**: Gestión de fórmulas guardadas y base de datos de harinas.
+   * **Elaboración / Notas**: Apuntes paso a paso de cada receta o notas con soporte Markdown.
 3. Repite los pasos para añadir los módulos restantes!
 
 ---
