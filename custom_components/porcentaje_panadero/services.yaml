@@ -37,3 +37,13 @@ anadir_harina:
 eliminar_harina:
   name: Eliminar Harina del Almacén
   description: Purga del Store de harinas del inventario del obrador la variedad de harina seleccionada en el menú de retirada.
+
+guardar_notas:
+  name: Guardar Elaboración / Notas
+  description: Guarda las notas o pasos de elaboración de la receta activa en el almacenamiento seguro de Home Assistant (Store).
+  fields:
+    notas:
+      name: Notas
+      description: Texto con el paso a paso de elaboración o apuntes de la fórmula.
+      required: true
+      example: "Autólisis 45 min. 4 pliegues cada 30 min. Hornear a 250°C con vapor."

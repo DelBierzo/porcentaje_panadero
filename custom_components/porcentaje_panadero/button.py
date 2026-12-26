@@ -55,6 +55,7 @@ class PanResetButton(ButtonEntity):
         
         from . import const
         const.RECETA_ACTIVA_MEMORIA = "---"
+        const.NOTAS_ACTIVA_MEMORIA = ""
 
         global _TIPO_LEVADURA_MEMORIA, _BASE_TANG_ZHONG_MEMORIA
         _TIPO_LEVADURA_MEMORIA = "seca"
@@ -86,7 +87,7 @@ class PanResetButton(ButtonEntity):
             "number.temperatura_friccion_amasadora": 0.0,
             "number.temperatura_ambiente": 24.0
         }
-
+        
         if self.hass.states.get("select.formula_de_receta") is not None:
             await self.hass.services.async_call("select", "select_option", {"entity_id": "select.formula_de_receta", "option": "---"})
         if self.hass.states.get("switch.habilitar_ingredientes_extras") is not None:
@@ -138,10 +139,10 @@ class PanResetButton(ButtonEntity):
         if self.boton_levadura:
             self.boton_levadura.async_write_ha_state()
         
-        # CORRECCIÓN CRÍTICA: Eliminado el async_set prohibido. 
-        # Forzamos la actualización de estados interna y reactiva del botón de forma legal.
         if self.boton_tz:
             self.boton_tz.async_write_ha_state()
+
+        self.hass.bus.fire("porcentaje_panadero_notas_actualizadas", {})
 
 class PanSaveButton(ButtonEntity):
     """Botón nativo para guardar la receta activa."""
@@ -184,7 +185,7 @@ class PanDeleteButton(ButtonEntity):
 
     async def async_press(self) -> None:
         await self.hass.services.async_call(DOMAIN, "eliminar_formula", {})
-
+        
 class PanToggleYeastButton(ButtonEntity):
     """Botón con estado persistente de texto inyectado para el tipo de levadura."""
 

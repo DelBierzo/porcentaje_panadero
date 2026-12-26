@@ -4,7 +4,7 @@ from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
-from homeassistant.helpers.dispatcher import async_dispatcher_connect  # Sistema de señales
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 _LOGGER = logging.getLogger(__name__)
 DOMAIN = "porcentaje_panadero"
@@ -158,6 +158,16 @@ class PanSensor(SensorEntity, RestoreEntity):
             async_track_state_change_event(self.hass, entidades_escucha, _on_state_change)
         )
 
+        if self._tipo_sensor in ["formula_active", "formula_activa"]:
+            @callback
+            def _on_notas_actualizadas(event):
+                self.calcular_matematicas_panaderas()
+                self.async_write_ha_state()
+
+            self.async_on_remove(
+                self.hass.bus.async_listen("porcentaje_panadero_notas_actualizadas", _on_notas_actualizadas)
+            )
+
         self.calcular_matematicas_panaderas()
 
     @callback
@@ -202,7 +212,6 @@ class PanSensor(SensorEntity, RestoreEntity):
                 h_para_pref = get_str("select.harina_para_prefermento", "harina 1").lower().strip()
                 
             pct_leva_pref = get_float("number.levadura_prefermento", 0.0)
-
 
             st_extras = self.hass.states.get("switch.habilitar_ingredientes_extras")
             st_hidra = self.hass.states.get("switch.calcular_hidratacion_real")
@@ -413,7 +422,7 @@ class PanSensor(SensorEntity, RestoreEntity):
                 pct_leva_normalizado = pct_leva * 3.0
             else:
                 pct_leva_normalizado = pct_leva
-                
+
             # VELOCIDAD METABÓLICA BASE REAL REFERENCIADA A 24°C
             velocidad_levadura = pct_leva_normalizado * 0.25 if pct_leva_normalizado > 0 else 0.0
             velocidad_prefermento = 0.0
@@ -424,8 +433,6 @@ class PanSensor(SensorEntity, RestoreEntity):
                     pct_inoculo_calculo = max(5.0, pct_inoculo_real)
                     velocidad_prefermento = (pct_inoculo_calculo / 100.0) * (pct_pref / 20.0) * 0.15
                 elif tipo_pref in ["poolish", "biga"]:
-                    # Un poolish o biga maduros aportan carga biológica proporcional a su peso
-                    # Ej: 50% de poolish -> ~3h 30m a 24°C | 30% -> ~5h 30m a 24°C
                     factor_actividad = 1.0 if pct_leva_pref > 0 else 0.7
                     velocidad_prefermento = (pct_pref / 100.0) * 0.55 * factor_actividad
 
@@ -483,7 +490,6 @@ class PanSensor(SensorEntity, RestoreEntity):
                     self._state = 0.0
                 if pct_pref == 0: self._state = 0.0
                 self._attributes["gramos_totales_reales"] = g_prefermento_reales
-
             elif self._tipo_sensor == "tang_zhong_total":
                 g_total_tz = g_harina_tz + g_liquido_tz
                 self._state = round(g_total_tz, 1)
@@ -553,13 +559,13 @@ class PanSensor(SensorEntity, RestoreEntity):
                 if h_total > 0: self._state = round(pct_agua, 1)
                 else: self._state = 0.0
             elif self._tipo_sensor in ["formula_active", "formula_activa"]:
+                from . import const
                 estado_select = self.hass.states.get("select.formula_de_receta")
                 if estado_select and estado_select.state not in ["unknown", "unavailable", "", "---"]:
                     self._state = estado_select.state.replace("_", " ").title()
                 else:
                     self._state = "---"
 
-                # --- CONTROL DINÁMICO DE ASIGNACIÓN EN EL SENSOR PRINCIPAL ---
                 est_sel_pref = self.hass.states.get("select.harina_para_prefermento")
                 if not est_sel_pref:
                     est_sel_pref = self.hass.states.get("select.porcentaje_panadero_harina_para_prefermento")
@@ -578,7 +584,7 @@ class PanSensor(SensorEntity, RestoreEntity):
                     nombre_comercial = st_h3.attributes.get("friendly_name", st_h3.state) if st_h3 and st_h3.state not in ["unavailable", "unknown", ""] else "Harina 3"
 
                 self._attributes["nombre_harina_real"] = nombre_comercial
-                # =============================================================
+                self._attributes["notas"] = const.NOTAS_ACTIVA_MEMORIA
 
             self.async_write_ha_state()
 
