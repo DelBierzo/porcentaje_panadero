@@ -56,6 +56,37 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if data_formulas is None:
         _LOGGER.info("Rellenando catálogo inicial de fórmulas pizzeras.")
         data_formulas = {
+            "trenza_de_aragón": {
+                "masa_final_objetivo": 500.0,
+                "harina_1": 50.0,
+                "harina_2": 50.0,
+                "harina_3": 0.0,
+                "harina_1_nombre": "VILLAMAYOR F.GALICIA W220",
+                "harina_2_nombre": "REYES HR6 W370-W400",
+                "harina_3_nombre": "HARINA 3",
+                "agua_hidratacion": 50.0,
+                "sal": 2.0,
+                "levadura": 5.0,
+                "tipo_levadura": "fresca",
+                "prefermento": 0.0,
+                "tipo_de_prefermento": "poolish",
+                "inoculo_masa_madre": 33.3,
+                "hidratacion_masa_madre": 100.0,
+                "harina_para_prefermento": "harina 1",
+                "levadura_prefermento": 0.6,
+                "tang_zhong": 0.0,
+                "base_tang_zhong": "agua",
+                "habilitar_ingredientes_extras": True,
+                "malta": 0.0,
+                "azucar": 8.0,
+                "aove": 0.0,
+                "mantequilla": 5.0,
+                "leche_en_polvo": 0.0,
+                "leche_liquida": 0.0,
+                "huevo": 0.0,
+                "calcular_hidratacion_real": False,
+                "notas": "## Notas\n\n* Porcentajes para aplicar a otras cantidades de harina.\n* Peso en gramos para la fórmula de la receta.\n    > **294g de harina - 500g de masa - peso total 980g**\n\n## Resto de ingredientes de la fórmula.\n\n### Laminado:\n* Mantequilla: 34.01% (100g)\n\n### Crema:\n* Yema de huevo: 18.37% (54g - 3 yemas)\n* Azúcar: 20,41% (60g)\n* Agua: 10,20% (30g)\n\n### Frutos Secos:\n* Almendra laminada: 17.01% (50g)\n* Nueces (trituradas): 17.01% (50g)\n* Pasas: 17.01% (50g)\n> (dejar las pasas de remojo en ron un par de horas)\n\n### Glase:\n* Azúcar glas: 25,17% (74g)\n* Agua: 4,08% (12g)\n\n# Paso a paso\n\n## Elaboración de la masa laminada\n\nMezcla (los ingredientes de la fórmula) las harinas, el azúcar, la sal, la levadura desmenuzada y el agua. Amasa unos 5–8 minutos hasta desarrollar el gluten, integra los 14.7 g de mantequilla blanda y sigue amasando hasta obtener una bola lisa y elástica. Forma una bola, tápala y deja reposar 30 minutos en la nevera.\n\nColoca los 100 g de mantequilla fría entre dos papeles de horno y aplástala con el rodillo hasta formar un rectángulo uniforme de unos 15 × 20 cm. Guardar en nevera para que esté fría pero flexible.\n\nEstira la masa en un rectángulo del doble de largo que la placa de mantequilla. Coloca la mantequilla en el centro, dobla los dos extremos de la masa hacia el medio para cubrirla por completo y sella bien los bordes.\n\nPrimer pliegue sencillo. Estira el bloque suavemente a lo largo hasta obtener un rectángulo alargado (unos 50 cm) con un grosor parejo. Dobla el tercio superior hacia el centro y el tercio inferior encima (como un tríptico). Envuelve en film y refrigera 30 minutos.\n\nSegundo y tercer pliegue. Saca la masa, gírala 90° (dejando el lomo cerrado a un lado como un libro), estira de nuevo a lo largo y repite el pliegue en tres. Refrigera otros 30 minutos. Haz un tercer y último pliegue igual y deja reposar en frío al menos 30–45 minutos antes del estirado final.\n\n## Elaboración de la crema de yema\n\nCuece el azúcar con el agua a fuego suave hasta disolver (almíbar ligero), incorpóralo poco a poco sobre las yemas removiendo y vuelve al cazo a fuego bajo sin dejar de remover hasta que espese. Cúbrela a piel con film y deja enfríar por completo.\n\n## Formado, fermentación y horneado\n\nEstira la masa fría formando un rectángulo fino (35 × 45 cm), reparte la crema de yema en una capa uniforme dejando 1 cm libre  en un borde largo (para que después no se salga la crema y poder sellar), esparce por encima las nueces, la almendra y las pasas. Enrolla apretando con suavidad desde el lado largo con crema hacia el lado que quedo sin crema, para formar un rulo.\n\nPasa el rulo a un papel de horno, corta el rulo a lo largo por la mitad (corta dejando una punta, sin cortar, como unos 2cm ya unidos) y entrelaza ambas mitades con los cortes hacia arriba.\nCubre con un paño y déja levar a temperatura ambiente (22–25 °C) entre 1 hora y 1 hora y media, hasta que doble su volumen y se note esponjosa al tacto.\n\nPrecalienta a 180–200 °C (calor arriba y abajo) y hornea unos 30/35 minutos hasta que esté dorada; si se tuesta demasiado por arriba, tapa con una bandeja o papel aluminio.\n\nCuando este a punto de salir del horno, mezcla el azúcar glas con el agua hasta lograr una textura fluida y pincela la trenza todavía caliente. Déjala enfriar sobre rejilla antes de cortar."
+            },
             "pizza_napolitana": {
                 "masa_final_objetivo": 280.0,
                 "harina_1": 100.0,
@@ -267,12 +298,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "calcular_hidratacion_real": False
             },
             "pan_de_molde": {
-                "masa_final_objetivo": 900.0,
-                "harina_1": 70.0,
-                "harina_2": 30.0,
+                "masa_final_objetivo": 950.0,
+                "harina_1": 52.0,
+                "harina_2": 48.0,
                 "harina_3": 0.0,
                 "harina_1_nombre": "VILLAMAYOR F.GALICIA W220",
-                "harina_2_nombre": "HARIVASA 7 JULIO +W400",
+                "harina_2_nombre": "REYES HR6 W370-W400",
                 "harina_3_nombre": "HARINA 3",
                 "agua_hidratacion": 60.0,
                 "sal": 1.8,
@@ -294,7 +325,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "leche_en_polvo": 5.0,
                 "leche_liquida": 0.0,
                 "huevo": 0.0,
-                "calcular_hidratacion_real": False
+                "calcular_hidratacion_real": False,
+                "notas": "### AMASADO:\nIncorpora todos los ingredientes a la cubeta de la amasadora. En una amasadora espiral, amasa a primera velocidad durante 3 minutos para mezclar los ingredientes, y después a segunda velocidad durante 3 o 3,5 minutos. La masa debería tener una consistencia intermedia. La temperatura ideal de la masa es de 25 a 26 °C.\n\n### FERMENTACIÓN EN BLOQUE: \n2 horas. Pliega la masa una vez, al cabo de 1 hora de fermentación.\n\n### FORMADO:\nEsta fórmula es para un molde con tapa de 32,5 × 10,5 × 12 cm, el peso de masa es de 900 g. Unta el molde y la tapa con aceite. Bolea la masa en redondo. Déjala reposar sobre la mesa sin harina, cubierta con plástico. Tras 10 o 15 minutos, cuando la masa esté relajada, forma la pieza en forma de cilindro sin puntas en los extremos. Colócala en el molde, pon la tapa y fermenta, durante 1 hora y media a 24 °C.\n\n### COCCIÓN:\nCuando la masa esté a 1 cm del borde del molde, asegúrate de que la tapa este bien cerrada, mete el molde al horno a 205°C.\nComo el molde está tapado, no hay que usar vapor en el horno. Cuece durante 45 minutos. Saca el pan del molde en cuanto sea posible. Si lo dejas permanecer en el molde, se humedecerá por la condensación."
             },
             "baguettes_con_poolish_66%_380g": {
                 "masa_final_objetivo": 380.0,
@@ -465,6 +497,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.services.async_register(DOMAIN, "balancear_harinas", balancear_harinas_service)
     hass.services.async_register(DOMAIN, "anadir_harina", gestion_anadir_harina_service)
     hass.services.async_register(DOMAIN, "eliminar_harina", gestion_eliminar_harina_service)
+    hass.services.async_register(DOMAIN, "guardar_notas", guardar_notas_service)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
@@ -480,7 +513,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         for servicio in [
             "guardar_formula", "confirmar_sobreescritura", "eliminar_formula", 
             "confirmar_eliminacion", "cargar_formula_en_sliders", "alternar_tipo_levadura", 
-            "alternar_tang_zhong_base", "balancear_harinas", "anadir_harina", "eliminar_harina"
+            "alternar_tang_zhong_base", "balancear_harinas", "anadir_harina", "eliminar_harina",
+            "guardar_notas"
         ]:
             hass.services.async_remove(DOMAIN, servicio)
             
@@ -705,7 +739,8 @@ async def forzar_inyeccion_slider(hass, nombre_base, valor):
 
 def obtener_datos_interfaz(hass):
     """Captura los estados actuales leyendo los dominios nativos de forma blindada."""
-
+    from . import const
+    
     st_masa = hass.states.get("number.masa_final_objetivo")
     try:
         masa_real = float(st_masa.state) if st_masa and st_masa.state not in ["unavailable", "unknown", ""] else 1000.0
@@ -750,7 +785,8 @@ def obtener_datos_interfaz(hass):
         "leche_en_polvo": float(buscar_estado_entidad(hass, "leche_en_polvo", 0.0)),
         "leche_liquida": float(buscar_estado_entidad(hass, "leche", 0.0)),
         "huevo": float(buscar_estado_entidad(hass, "huevo", 0.0)),
-        "calcular_hidratacion_real": hass.states.is_state("switch.calcular_hidratacion_real", "on")
+        "calcular_hidratacion_real": hass.states.is_state("switch.calcular_hidratacion_real", "on"),
+        "notas": const.NOTAS_ACTIVA_MEMORIA
     }
 
 # ==========================================
@@ -884,6 +920,25 @@ async def confirmar_eliminacion_service(call: ServiceCall):
     if hass.states.get("select.formula_de_receta") is not None:
         await hass.services.async_call("select", "select_option", {"entity_id": "select.formula_de_receta", "option": "---"})
 
+async def guardar_notas_service(call: ServiceCall):
+    """Guarda las notas de elaboración en memoria y en el Store si hay receta activa."""
+    from . import const
+    hass = call.hass
+
+    notas_texto = str(call.data.get("notas", ""))
+    const.NOTAS_ACTIVA_MEMORIA = notas_texto
+
+    nombre_raw = const.RECETA_ACTIVA_MEMORIA
+    if nombre_raw and str(nombre_raw).strip() not in ["", "---", "unknown", "unavailable"]:
+        nombre_id = str(nombre_raw).strip().replace(" ", "_").lower()
+        store = hass.data[DOMAIN]["store_formulas"]
+        data = hass.data[DOMAIN]["formulas"]
+        if nombre_id in data:
+            data[nombre_id]["notas"] = notas_texto
+            await store.async_save(data)
+            _LOGGER.info("Notas guardadas en Store para la receta '%s'.", nombre_id)
+
+    hass.bus.fire("porcentaje_panadero_notas_actualizadas", {})
 
 async def cargar_formula_en_sliders_service(call: ServiceCall):
     """Mueve los controles de la pantalla al seleccionar una receta adaptando IDs (Sin bloqueos de disco)."""
@@ -929,7 +984,7 @@ async def cargar_formula_en_sliders_service(call: ServiceCall):
             await inyectar_harina_segura("select.harina_secundaria_3", "harina_3_nombre", "HARINA 3")
 
             for key, val in receta.items():
-                if key in ["tipo_levadura", "base_tang_zhong", "harina_1_nombre", "harina_2_nombre", "harina_3_nombre"]:
+                if key in ["tipo_levadura", "base_tang_zhong", "harina_1_nombre", "harina_2_nombre", "harina_3_nombre", "notas"]:
                     continue
                 
                 if isinstance(val, str):
@@ -951,6 +1006,8 @@ async def cargar_formula_en_sliders_service(call: ServiceCall):
                         entidad.async_write_ha_state()
 
             const.RECETA_ACTIVA_MEMORIA = nombre_id.replace("_", " ").title()
+            const.NOTAS_ACTIVA_MEMORIA = receta.get("notas", "")
+            hass.bus.fire("porcentaje_panadero_notas_actualizadas", {})
             const.CARGANDO_RECETA_BLOQUEO = False
 
             await asyncio.sleep(0.3)
@@ -1058,7 +1115,6 @@ async def gestion_anadir_harina_service(call: ServiceCall):
         harinas.append(nueva_harina)
         await store_harinas.async_save(harinas)
 
-    # CORRECCIÓN: Forzar limpieza reactiva inmediata
     if hass.states.get("text.nombre_nueva_harina") is not None:
         await hass.services.async_call("text", "set_value", {"entity_id": "text.nombre_nueva_harina", "value": ""})
 
