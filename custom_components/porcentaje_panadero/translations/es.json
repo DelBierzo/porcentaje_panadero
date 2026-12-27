@@ -116,5 +116,35 @@
       "porcentaje_inoculo_puro": { "name": "Porcentaje Inóculo Receta" },
       "porcentaje_hidratacion_total_real": { "name": "Hidratación Total Real Receta" }
     }
+  },
+  "services": {
+    "restaurar_formulas_fabrica": {
+      "name": "Restaurar fórmulas de fábrica",
+      "description": "Elimina las fórmulas personalizadas y restaura el catálogo original de la integración."
+    },
+    "exportar_formula": {
+      "name": "Exportar fórmula",
+      "description": "Devuelve los datos completos de una fórmula en formato JSON para su copia de seguridad.",
+      "fields": {
+        "nombre": {
+          "name": "Nombre de la fórmula",
+          "description": "Nombre de la fórmula a exportar (opcional; por defecto exporta la activa)."
+        }
+      }
+    },
+    "importar_formula": {
+      "name": "Importar fórmula",
+      "description": "Valida e incorpora una fórmula desde un objeto JSON a la base de datos.",
+      "fields": {
+        "nombre": {
+          "name": "Nombre de la fórmula",
+          "description": "Nombre con el que se guardará la fórmula importada."
+        },
+        "datos": {
+          "name": "Datos de la fórmula",
+          "description": "Diccionario JSON con los parámetros de la fórmula."
+        }
+      }
+    }
   }
 }

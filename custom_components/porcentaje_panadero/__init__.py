@@ -3,8 +3,10 @@ import asyncio
 import logging
 import json
 from pathlib import Path
-from homeassistant.core import HomeAssistant, ServiceCall, Event
+import voluptuous as vol
+from homeassistant.core import HomeAssistant, ServiceCall, Event, SupportsResponse
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.const import Platform, EVENT_HOMEASSISTANT_STARTED
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.frontend import add_extra_js_url
@@ -56,280 +58,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if data_formulas is None:
         _LOGGER.info("Rellenando catálogo inicial de fórmulas pizzeras.")
         data_formulas = {
-            "trenza_de_aragón": {
-                "masa_final_objetivo": 500.0,
-                "harina_1": 50.0,
-                "harina_2": 50.0,
-                "harina_3": 0.0,
-                "harina_1_nombre": "VILLAMAYOR F.GALICIA W220",
-                "harina_2_nombre": "REYES HR6 W370-W400",
-                "harina_3_nombre": "HARINA 3",
-                "agua_hidratacion": 50.0,
-                "sal": 2.0,
-                "levadura": 5.0,
-                "tipo_levadura": "fresca",
-                "prefermento": 0.0,
-                "tipo_de_prefermento": "poolish",
-                "inoculo_masa_madre": 33.3,
-                "hidratacion_masa_madre": 100.0,
-                "harina_para_prefermento": "harina 1",
-                "levadura_prefermento": 0.6,
-                "tang_zhong": 0.0,
-                "base_tang_zhong": "agua",
-                "habilitar_ingredientes_extras": True,
-                "malta": 0.0,
-                "azucar": 8.0,
-                "aove": 0.0,
-                "mantequilla": 5.0,
-                "leche_en_polvo": 0.0,
-                "leche_liquida": 0.0,
-                "huevo": 0.0,
-                "calcular_hidratacion_real": False,
-                "notas": "## Notas\n\n* Porcentajes para aplicar a otras cantidades de harina.\n* Peso en gramos para la fórmula de la receta.\n    > **294g de harina - 500g de masa - peso total 980g**\n\n## Resto de ingredientes de la fórmula.\n\n### Laminado:\n* Mantequilla: 34.01% (100g)\n\n### Crema:\n* Yema de huevo: 18.37% (54g - 3 yemas)\n* Azúcar: 20,41% (60g)\n* Agua: 10,20% (30g)\n\n### Frutos Secos:\n* Almendra laminada: 17.01% (50g)\n* Nueces (trituradas): 17.01% (50g)\n* Pasas: 17.01% (50g)\n> (dejar las pasas de remojo en ron un par de horas)\n\n### Glase:\n* Azúcar glas: 25,17% (74g)\n* Agua: 4,08% (12g)\n\n# Paso a paso\n\n## Elaboración de la masa laminada\n\nMezcla (los ingredientes de la fórmula) las harinas, el azúcar, la sal, la levadura desmenuzada y el agua. Amasa unos 5–8 minutos hasta desarrollar el gluten, integra los 14.7 g de mantequilla blanda y sigue amasando hasta obtener una bola lisa y elástica. Forma una bola, tápala y deja reposar 30 minutos en la nevera.\n\nColoca los 100 g de mantequilla fría entre dos papeles de horno y aplástala con el rodillo hasta formar un rectángulo uniforme de unos 15 × 20 cm. Guardar en nevera para que esté fría pero flexible.\n\nEstira la masa en un rectángulo del doble de largo que la placa de mantequilla. Coloca la mantequilla en el centro, dobla los dos extremos de la masa hacia el medio para cubrirla por completo y sella bien los bordes.\n\nPrimer pliegue sencillo. Estira el bloque suavemente a lo largo hasta obtener un rectángulo alargado (unos 50 cm) con un grosor parejo. Dobla el tercio superior hacia el centro y el tercio inferior encima (como un tríptico). Envuelve en film y refrigera 30 minutos.\n\nSegundo y tercer pliegue. Saca la masa, gírala 90° (dejando el lomo cerrado a un lado como un libro), estira de nuevo a lo largo y repite el pliegue en tres. Refrigera otros 30 minutos. Haz un tercer y último pliegue igual y deja reposar en frío al menos 30–45 minutos antes del estirado final.\n\n## Elaboración de la crema de yema\n\nCuece el azúcar con el agua a fuego suave hasta disolver (almíbar ligero), incorpóralo poco a poco sobre las yemas removiendo y vuelve al cazo a fuego bajo sin dejar de remover hasta que espese. Cúbrela a piel con film y deja enfríar por completo.\n\n## Formado, fermentación y horneado\n\nEstira la masa fría formando un rectángulo fino (35 × 45 cm), reparte la crema de yema en una capa uniforme dejando 1 cm libre  en un borde largo (para que después no se salga la crema y poder sellar), esparce por encima las nueces, la almendra y las pasas. Enrolla apretando con suavidad desde el lado largo con crema hacia el lado que quedo sin crema, para formar un rulo.\n\nPasa el rulo a un papel de horno, corta el rulo a lo largo por la mitad (corta dejando una punta, sin cortar, como unos 2cm ya unidos) y entrelaza ambas mitades con los cortes hacia arriba.\nCubre con un paño y déja levar a temperatura ambiente (22–25 °C) entre 1 hora y 1 hora y media, hasta que doble su volumen y se note esponjosa al tacto.\n\nPrecalienta a 180–200 °C (calor arriba y abajo) y hornea unos 30/35 minutos hasta que esté dorada; si se tuesta demasiado por arriba, tapa con una bandeja o papel aluminio.\n\nCuando este a punto de salir del horno, mezcla el azúcar glas con el agua hasta lograr una textura fluida y pincela la trenza todavía caliente. Déjala enfriar sobre rejilla antes de cortar."
-            },
-            "pizza_napolitana": {
-                "masa_final_objetivo": 280.0,
-                "harina_1": 100.0,
-                "harina_2": 0.0,
-                "harina_3": 0.0,
-                "harina_1_nombre": "FUERZA (F)",
-                "harina_2_nombre": "HARINA 2",
-                "harina_3_nombre": "HARINA 3",
-                "agua_hidratacion": 60.0,
-                "sal": 2.5,
-                "levadura": 0.21,
-                "tipo_levadura": "fresca",
-                "prefermento": 0.0,
-                "tipo_de_prefermento": "poolish",
-                "inoculo_masa_madre": 33.3,
-                "hidratacion_masa_madre": 100.0,
-                "harina_para_prefermento": "harina 1",
-                "levadura_prefermento": 0.0,
-                "tang_zhong": 0.0,
-                "base_tang_zhong": "agua",
-                "habilitar_ingredientes_extras": False,
-                "malta": 0.0,
-                "azucar": 0.0,
-                "aove": 0.0,
-                "mantequilla": 0.0,
-                "leche_en_polvo": 0.0,
-                "leche_liquida": 0.0,
-                "huevo": 0.0,
-                "calcular_hidratacion_real": False
-            },
-            "pizza_romana_tonda": {
-                "masa_final_objetivo": 250.0,
-                "harina_1": 100.0,
-                "harina_2": 0.0,
-                "harina_3": 0.0,
-                "harina_1_nombre": "MEDIA FUERZA (MF)",
-                "harina_2_nombre": "HARINA 2",
-                "harina_3_nombre": "HARINA 3",
-                "agua_hidratacion": 55.0,
-                "sal": 2.5,
-                "levadura": 0.8,
-                "tipo_levadura": "seca",
-                "prefermento": 0.0,
-                "tipo_de_prefermento": "poolish",
-                "inoculo_masa_madre": 33.3,
-                "hidratacion_masa_madre": 100.0,
-                "harina_para_prefermento": "harina 1",
-                "levadura_prefermento": 0.0,
-                "tang_zhong": 0.0,
-                "base_tang_zhong": "agua",
-                "habilitar_ingredientes_extras": True,
-                "malta": 0.0,
-                "azucar": 0.0,
-                "aove": 3.0,
-                "mantequilla": 0.0,
-                "leche_en_polvo": 0.0,
-                "leche_liquida": 0.0,
-                "huevo": 0.0,
-                "calcular_hidratacion_real": False
-            },
-            "pizza_romana_alla_pala": {
-                "masa_final_objetivo": 500.0,
-                "harina_1": 100.0,
-                "harina_2": 0.0,
-                "harina_3": 0.0,
-                "harina_1_nombre": "GRAN FUERZA (GF)",
-                "harina_2_nombre": "HARINA 2",
-                "harina_3_nombre": "HARINA 3",
-                "agua_hidratacion": 75.0,
-                "sal": 2.5,
-                "levadura": 0.8,
-                "tipo_levadura": "seca",
-                "prefermento": 0.0,
-                "tipo_de_prefermento": "poolish",
-                "inoculo_masa_madre": 33.3,
-                "hidratacion_masa_madre": 100.0,
-                "harina_para_prefermento": "harina 1",
-                "levadura_prefermento": 0.0,
-                "tang_zhong": 0.0,
-                "base_tang_zhong": "agua",
-                "habilitar_ingredientes_extras": True,
-                "malta": 0.0,
-                "azucar": 0.0,
-                "aove": 3.0,
-                "mantequilla": 0.0,
-                "leche_en_polvo": 0.0,
-                "leche_liquida": 0.0,
-                "huevo": 0.0,
-                "calcular_hidratacion_real": False
-            },
-            "pizza_new_york": {
-                "masa_final_objetivo": 300.0,
-                "harina_1": 100.0,
-                "harina_2": 0.0,
-                "harina_3": 0.0,
-                "harina_1_nombre": "GRAN FUERZA (GF)",
-                "harina_2_nombre": "HARINA 2",
-                "harina_3_nombre": "HARINA 3",
-                "agua_hidratacion": 62.0,
-                "sal": 2.0,
-                "levadura": 0.4,
-                "tipo_levadura": "seca",
-                "prefermento": 0.0,
-                "tipo_de_prefermento": "poolish",
-                "inoculo_masa_madre": 33.3,
-                "hidratacion_masa_madre": 100.0,
-                "harina_para_prefermento": "harina 1",
-                "levadura_prefermento": 0.0,
-                "tang_zhong": 0.0,
-                "base_tang_zhong": "agua",
-                "habilitar_ingredientes_extras": True,
-                "malta": 0.0,
-                "azucar": 1.5,
-                "aove": 2.0,
-                "mantequilla": 0.0,
-                "leche_en_polvo": 0.0,
-                "leche_liquida": 0.0,
-                "huevo": 0.0,
-                "calcular_hidratacion_real": False
-            },
-            "pizza_detroit": {
-                "masa_final_objetivo": 520.0,
-                "harina_1": 100.0,
-                "harina_2": 0.0,
-                "harina_3": 0.0,
-                "harina_1_nombre": "GRAN FUERZA (GF)",
-                "harina_2_nombre": "HARINA 2",
-                "harina_3_nombre": "HARINA 3",
-                "agua_hidratacion": 73.0,
-                "sal": 2.0,
-                "levadura": 1.0,
-                "tipo_levadura": "seca",
-                "prefermento": 0.0,
-                "tipo_de_prefermento": "poolish",
-                "inoculo_masa_madre": 33.3,
-                "hidratacion_masa_madre": 100.0,
-                "harina_para_prefermento": "harina 1",
-                "levadura_prefermento": 0.0,
-                "tang_zhong": 0.0,
-                "base_tang_zhong": "agua",
-                "habilitar_ingredientes_extras": True,
-                "malta": 0.0,
-                "azucar": 0.0,
-                "aove": 2.5,
-                "mantequilla": 0.0,
-                "leche_en_polvo": 0.0,
-                "leche_liquida": 0.0,
-                "huevo": 0.0,
-                "calcular_hidratacion_real": False
-            },
-            "pan_de_hamburguesa_clasica_x6_95g": {
-                "masa_final_objetivo": 570.0,
-                "harina_1": 100.0,
-                "harina_2": 0.0,
-                "harina_3": 0.0,
-                "harina_1_nombre": "FUERZA (F)",
-                "harina_2_nombre": "HARINA 2",
-                "harina_3_nombre": "HARINA 3",
-                "agua_hidratacion": 60.0,
-                "sal": 2.0,
-                "levadura": 1.67,
-                "tipo_levadura": "seca",
-                "prefermento": 0.0,
-                "tipo_de_prefermento": "poolish",
-                "inoculo_masa_madre": 33.3,
-                "hidratacion_masa_madre": 100.0,
-                "harina_para_prefermento": "harina 1",
-                "levadura_prefermento": 0.0,
-                "tang_zhong": 0.0,
-                "base_tang_zhong": "agua",
-                "habilitar_ingredientes_extras": True,
-                "malta": 0.0,
-                "azucar": 6.0,
-                "aove": 0.0,
-                "mantequilla": 10.0,
-                "leche_en_polvo": 2.0,
-                "leche_liquida": 0.0,
-                "huevo": 0.0,
-                "calcular_hidratacion_real": False
-            },
-            "pan_de_hamburguesa_con_leche_huevo_x6_95g": {
-                "masa_final_objetivo": 570.0,
-                "harina_1": 100.0,
-                "harina_2": 0.0,
-                "harina_3": 0.0,
-                "harina_1_nombre": "FUERZA (F)",
-                "harina_2_nombre": "HARINA 2",
-                "harina_3_nombre": "HARINA 3",
-                "agua_hidratacion": 16.7,
-                "sal": 2.0,
-                "levadura": 1.67,
-                "tipo_levadura": "seca",
-                "prefermento": 0.0,
-                "tipo_de_prefermento": "poolish",
-                "inoculo_masa_madre": 33.3,
-                "hidratacion_masa_madre": 100.0,
-                "harina_para_prefermento": "harina 1",
-                "levadura_prefermento": 0.0,
-                "tang_zhong": 0.0,
-                "base_tang_zhong": "agua",
-                "habilitar_ingredientes_extras": True,
-                "malta": 0.0,
-                "azucar": 10.0,
-                "aove": 0.0,
-                "mantequilla": 7.0,
-                "leche_en_polvo": 0.0,
-                "leche_liquida": 33.4,
-                "huevo": 16.7,
-                "calcular_hidratacion_real": False
-            },
-            "pan_de_molde": {
-                "masa_final_objetivo": 950.0,
-                "harina_1": 52.0,
-                "harina_2": 48.0,
-                "harina_3": 0.0,
-                "harina_1_nombre": "VILLAMAYOR F.GALICIA W220",
-                "harina_2_nombre": "REYES HR6 W370-W400",
-                "harina_3_nombre": "HARINA 3",
-                "agua_hidratacion": 60.0,
-                "sal": 1.8,
-                "levadura": 2.5,
-                "tipo_levadura": "fresca",
-                "prefermento": 0.0,
-                "tipo_de_prefermento": "poolish",
-                "inoculo_masa_madre": 33.3,
-                "hidratacion_masa_madre": 100.0,
-                "harina_para_prefermento": "harina 1",
-                "levadura_prefermento": 0.0,
-                "tang_zhong": 0.0,
-                "base_tang_zhong": "agua",
-                "habilitar_ingredientes_extras": True,
-                "malta": 0.0,
-                "azucar": 2.5,
-                "aove": 0.0,
-                "mantequilla": 5.0,
-                "leche_en_polvo": 5.0,
-                "leche_liquida": 0.0,
-                "huevo": 0.0,
-                "calcular_hidratacion_real": False,
-                "notas": "### AMASADO:\nIncorpora todos los ingredientes a la cubeta de la amasadora. En una amasadora espiral, amasa a primera velocidad durante 3 minutos para mezclar los ingredientes, y después a segunda velocidad durante 3 o 3,5 minutos. La masa debería tener una consistencia intermedia. La temperatura ideal de la masa es de 25 a 26 °C.\n\n### FERMENTACIÓN EN BLOQUE: \n2 horas. Pliega la masa una vez, al cabo de 1 hora de fermentación.\n\n### FORMADO:\nEsta fórmula es para un molde con tapa de 32,5 × 10,5 × 12 cm, el peso de masa es de 900 g. Unta el molde y la tapa con aceite. Bolea la masa en redondo. Déjala reposar sobre la mesa sin harina, cubierta con plástico. Tras 10 o 15 minutos, cuando la masa esté relajada, forma la pieza en forma de cilindro sin puntas en los extremos. Colócala en el molde, pon la tapa y fermenta, durante 1 hora y media a 24 °C.\n\n### COCCIÓN:\nCuando la masa esté a 1 cm del borde del molde, asegúrate de que la tapa este bien cerrada, mete el molde al horno a 205°C.\nComo el molde está tapado, no hay que usar vapor en el horno. Cuece durante 45 minutos. Saca el pan del molde en cuanto sea posible. Si lo dejas permanecer en el molde, se humedecerá por la condensación."
-            },
-            "baguettes_con_poolish_66%_380g": {
-                "masa_final_objetivo": 380.0,
+            "baguettes_66%_poolish_(x3_300g)": {
+                "masa_final_objetivo": 900.0,
                 "harina_1": 100.0,
                 "harina_2": 0.0,
                 "harina_3": 0.0,
@@ -346,6 +76,67 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "hidratacion_masa_madre": 100.0,
                 "harina_para_prefermento": "harina 1",
                 "levadura_prefermento": 0.21,
+                "tang_zhong": 0.0,
+                "base_tang_zhong": "agua",
+                "habilitar_ingredientes_extras": False,
+                "malta": 0.0,
+                "azucar": 0.0,
+                "aove": 0.0,
+                "mantequilla": 0.0,
+                "leche_en_polvo": 0.0,
+                "leche_liquida": 0.0,
+                "huevo": 0.0,
+                "calcular_hidratacion_real": False,
+                "notas": "### POOLISH:\nDisuelve la levadura en el agua, añade la harina y revuelve hasta que esté homogéneo. Tapa el bol con un plástico y déjalo reposar de 12 a 16 horas a unos 21 °C.\n\n### AMASADO:\nIncorpora todos los ingredientes a la cubeta de la amasadora, incluido el Poolish. En una amasadora espiral, amasa en primera velocidad durante 3 minutos para mezclar los ingredientes. Acaba el amasado a segunda velocidad durante 3 o 4 minutos. La masa debería estar flexible y moderadamente blanda. La temperatura ideal de la masa es de 24 °C.\n\n### FERMENTACIÓN EN BLOQUE:\n2 horas.\n\n### PLIEGUES:\nPliega la masa una vez cada hora.\n\n### DIVISIÓN Y FORMADO:\nDivide la masa en piezas de 300 g. Boléalas suavemente con forma redonda y déjalas reposar, con el pliegue hacia arriba, cubiertas con un plástico sobre la mesa un poco enharinada. Cuando la masa se haya relajado lo suficiente (de 10 a 30 minutos, dependiendo de la intensidad del boleado) forma baguettes largas, finas y elegantes. Colócalas en telas de lino plegadas, dejando suficiente espacio entre ellas para que puedan expandirse sin desgarrarse durante la fermentación final. Tapa las piezas con lino y plástico para protegerlas de las corrientes de aire y evitar que se forme una costra en su superficie.\n\n### FERMENTACIÓN FINAL:\nDe 1 hora a 1 hora y media a 24 °C.\n\n### HORNEADO:\nCon vapor normal, a 240 °C durante 26 a 28 minutos.\n"
+            },
+            "barra_artesana_h75%": {
+                "masa_final_objetivo": 400.0,
+                "harina_1": 80.0,
+                "harina_2": 20.0,
+                "harina_3": 0.0,
+                "harina_1_nombre": "VILLAMAYOR F.GALICIA W220",
+                "harina_2_nombre": "REYES HR GALEGA",
+                "harina_3_nombre": "HARINA 3",
+                "agua_hidratacion": 75.0,
+                "sal": 2.0,
+                "levadura": 2.0,
+                "tipo_levadura": "fresca",
+                "prefermento": 0.0,
+                "tipo_de_prefermento": "poolish",
+                "inoculo_masa_madre": 33.3,
+                "hidratacion_masa_madre": 100.0,
+                "harina_para_prefermento": "harina 1",
+                "levadura_prefermento": 0.6,
+                "tang_zhong": 0.0,
+                "base_tang_zhong": "agua",
+                "habilitar_ingredientes_extras": False,
+                "malta": 0.0,
+                "azucar": 0.0,
+                "aove": 0.0,
+                "mantequilla": 0.0,
+                "leche_en_polvo": 0.0,
+                "leche_liquida": 0.0,
+                "huevo": 0.0,
+                "calcular_hidratacion_real": False
+            },
+            "chapata": {
+                "masa_final_objetivo": 800.0,
+                "harina_1": 78.0,
+                "harina_2": 22.0,
+                "harina_3": 0.0,
+                "harina_1_nombre": "REYES HR6 W370-W400",
+                "harina_2_nombre": "REYES HR GALEGA PEDRA",
+                "harina_3_nombre": "HARINA 3",
+                "agua_hidratacion": 90.0,
+                "sal": 2.0,
+                "levadura": 0.12,
+                "tipo_levadura": "seca",
+                "prefermento": 20.0,
+                "tipo_de_prefermento": "masa madre",
+                "inoculo_masa_madre": 33.3,
+                "hidratacion_masa_madre": 100.0,
+                "harina_para_prefermento": "harina 1",
+                "levadura_prefermento": 0.2,
                 "tang_zhong": 0.0,
                 "base_tang_zhong": "agua",
                 "habilitar_ingredientes_extras": False,
@@ -388,24 +179,147 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "huevo": 0.0,
                 "calcular_hidratacion_real": False
             },
-            "barra_artesana_h75%": {
-                "masa_final_objetivo": 400.0,
-                "harina_1": 80.0,
-                "harina_2": 20.0,
+            "pan_de_hamburguesa_clasica_(x6_95g)": {
+                "masa_final_objetivo": 570.0,
+                "harina_1": 100.0,
+                "harina_2": 0.0,
                 "harina_3": 0.0,
-                "harina_1_nombre": "REYES HR3 W200-W270",
-                "harina_2_nombre": "REYES HR GALEGA",
+                "harina_1_nombre": "FUERZA (F)",
+                "harina_2_nombre": "HARINA 2",
                 "harina_3_nombre": "HARINA 3",
-                "agua_hidratacion": 75.0,
+                "agua_hidratacion": 60.0,
                 "sal": 2.0,
-                "levadura": 2.0,
+                "levadura": 1.67,
+                "tipo_levadura": "seca",
+                "prefermento": 0.0,
+                "tipo_de_prefermento": "poolish",
+                "inoculo_masa_madre": 33.3,
+                "hidratacion_masa_madre": 100.0,
+                "harina_para_prefermento": "harina 1",
+                "levadura_prefermento": 0.0,
+                "tang_zhong": 0.0,
+                "base_tang_zhong": "agua",
+                "habilitar_ingredientes_extras": True,
+                "malta": 0.0,
+                "azucar": 6.0,
+                "aove": 0.0,
+                "mantequilla": 10.0,
+                "leche_en_polvo": 2.0,
+                "leche_liquida": 0.0,
+                "huevo": 0.0,
+                "calcular_hidratacion_real": False,
+                "notas": "* Sistema directo: amasar, dividir, bolear, fermentar y hornear.\n\n* El agua y la mantequilla, que estén frías.\n\n* Se mezclan todos los ingredientes, menos la mantequilla que se añade a lo último.\n\n* Cuando este todo bien mezclado, añadimos la mantequilla y empezamos amasando hasta que se haya absorbido toda la mantequilla.\n> Pasaras de un engrudo a una masa con un aspecto perfecto.\n\n* Para pintarlos mezclamos 2 pizcas de azúcar, 1 de sal y 50ml de leche (para 6 - 12 piezas).\n\n* Dejar los bollos fermentar hasta que dupliquen su tamaño.\n\n* Horno precaliente 185ºC-190ºC - 12/15 minutos.\n"
+            },
+            "pan_de_hamburguesa_con_leche_huevo_(x6_95g)": {
+                "masa_final_objetivo": 570.0,
+                "harina_1": 100.0,
+                "harina_2": 0.0,
+                "harina_3": 0.0,
+                "harina_1_nombre": "FUERZA (F)",
+                "harina_2_nombre": "HARINA 2",
+                "harina_3_nombre": "HARINA 3",
+                "agua_hidratacion": 16.7,
+                "sal": 2.0,
+                "levadura": 1.67,
+                "tipo_levadura": "seca",
+                "prefermento": 0.0,
+                "tipo_de_prefermento": "poolish",
+                "inoculo_masa_madre": 33.3,
+                "hidratacion_masa_madre": 100.0,
+                "harina_para_prefermento": "harina 1",
+                "levadura_prefermento": 0.0,
+                "tang_zhong": 0.0,
+                "base_tang_zhong": "agua",
+                "habilitar_ingredientes_extras": True,
+                "malta": 0.0,
+                "azucar": 10.0,
+                "aove": 0.0,
+                "mantequilla": 7.0,
+                "leche_en_polvo": 0.0,
+                "leche_liquida": 33.4,
+                "huevo": 16.7,
+                "calcular_hidratacion_real": False,
+                "notas": "En un bol ponemos la harina, el agua, la leche, el azúcar, el huevo, la sal, amasamos por 4-5 minutos, añadimos la mantequilla y amasamos por 6-7 minutos más hasta que se suelte del bol.\n\nUntamos un recipiente con aceite de girasol, metemos la masa, tapamos con papel film dejamos reposar 45 minutos a 24°, pasado este tiempo desgasificamos repetimos el proceso pasados 30 minutos esta vez.\n\nPasado este tiempo, desgasificamos, dividimos en porciones de 95g, boleamos y colocamos las porciones en un molde untado con aceite de girasol, pincelamos las porciones también con aceite de girasol.\n\nDejamos reposar 40 minutos a 24°.\n\nMuy suavemente, para que no bajen pincelamos, con huevo batido y una pizca de leche, finalmente añadimos las semillas de sésamo.\n\nPrecalentar el horno 160°, hornear 25 minutos.\n"
+            },
+            "pan_de_molde": {
+                "masa_final_objetivo": 950.0,
+                "harina_1": 52.0,
+                "harina_2": 48.0,
+                "harina_3": 0.0,
+                "harina_1_nombre": "VILLAMAYOR F.GALICIA W220",
+                "harina_2_nombre": "REYES HR6 W370-W400",
+                "harina_3_nombre": "HARINA 3",
+                "agua_hidratacion": 60.0,
+                "sal": 1.8,
+                "levadura": 2.5,
                 "tipo_levadura": "fresca",
                 "prefermento": 0.0,
                 "tipo_de_prefermento": "poolish",
                 "inoculo_masa_madre": 33.3,
                 "hidratacion_masa_madre": 100.0,
                 "harina_para_prefermento": "harina 1",
-                "levadura_prefermento": 0.6,
+                "levadura_prefermento": 0.0,
+                "tang_zhong": 0.0,
+                "base_tang_zhong": "agua",
+                "habilitar_ingredientes_extras": True,
+                "malta": 0.0,
+                "azucar": 2.5,
+                "aove": 0.0,
+                "mantequilla": 5.0,
+                "leche_en_polvo": 5.0,
+                "leche_liquida": 0.0,
+                "huevo": 0.0,
+                "calcular_hidratacion_real": False,
+                "notas": "### AMASADO:\nIncorpora todos los ingredientes a la cubeta de la amasadora. En una amasadora espiral, amasa a primera velocidad durante 3 minutos para mezclar los ingredientes, y después a segunda velocidad durante 3 o 3,5 minutos. La masa debería tener una consistencia intermedia. La temperatura ideal de la masa es de 25 a 26 °C.\n\n### FERMENTACIÓN EN BLOQUE: \n2 horas. Pliega la masa una vez, al cabo de 1 hora de fermentación.\n\n### FORMADO:\nEsta fórmula es para un molde con tapa de 32,5 × 10,5 × 12 cm, el peso de masa es de 950 g. Unta el molde y la tapa con aceite. Bolea la masa en redondo. Déjala reposar sobre la mesa sin harina, cubierta con plástico. Tras 10 o 15 minutos, cuando la masa esté relajada, forma la pieza en forma de cilindro sin puntas en los extremos. Colócala en el molde, pon la tapa y fermenta, durante 1 hora y media a 24 °C.\n\n### COCCIÓN:\nCuando la masa esté a 1 cm del borde del molde, asegúrate de que la tapa este bien cerrada, mete el molde al horno a 205°C.\nComo el molde está tapado, no hay que usar vapor en el horno. Cuece durante 45 minutos. Saca el pan del molde en cuanto sea posible. Si lo dejas permanecer en el molde, se humedecerá por la condensación."
+            },
+            "pizza_detroit": {
+                "masa_final_objetivo": 520.0,
+                "harina_1": 100.0,
+                "harina_2": 0.0,
+                "harina_3": 0.0,
+                "harina_1_nombre": "GRAN FUERZA (GF)",
+                "harina_2_nombre": "HARINA 2",
+                "harina_3_nombre": "HARINA 3",
+                "agua_hidratacion": 73.0,
+                "sal": 2.0,
+                "levadura": 1.0,
+                "tipo_levadura": "seca",
+                "prefermento": 0.0,
+                "tipo_de_prefermento": "poolish",
+                "inoculo_masa_madre": 33.3,
+                "hidratacion_masa_madre": 100.0,
+                "harina_para_prefermento": "harina 1",
+                "levadura_prefermento": 0.0,
+                "tang_zhong": 0.0,
+                "base_tang_zhong": "agua",
+                "habilitar_ingredientes_extras": True,
+                "malta": 0.0,
+                "azucar": 0.0,
+                "aove": 2.5,
+                "mantequilla": 0.0,
+                "leche_en_polvo": 0.0,
+                "leche_liquida": 0.0,
+                "huevo": 0.0,
+                "calcular_hidratacion_real": False
+            },
+            "pizza_napolitana": {
+                "masa_final_objetivo": 280.0,
+                "harina_1": 100.0,
+                "harina_2": 0.0,
+                "harina_3": 0.0,
+                "harina_1_nombre": "FUERZA (F)",
+                "harina_2_nombre": "HARINA 2",
+                "harina_3_nombre": "HARINA 3",
+                "agua_hidratacion": 60.0,
+                "sal": 2.5,
+                "levadura": 0.2,
+                "tipo_levadura": "fresca",
+                "prefermento": 0.0,
+                "tipo_de_prefermento": "poolish",
+                "inoculo_masa_madre": 33.3,
+                "hidratacion_masa_madre": 100.0,
+                "harina_para_prefermento": "harina 1",
+                "levadura_prefermento": 0.0,
                 "tang_zhong": 0.0,
                 "base_tang_zhong": "agua",
                 "habilitar_ingredientes_extras": False,
@@ -417,6 +331,127 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "leche_liquida": 0.0,
                 "huevo": 0.0,
                 "calcular_hidratacion_real": False
+            },
+            "pizza_new_york": {
+                "masa_final_objetivo": 300.0,
+                "harina_1": 100.0,
+                "harina_2": 0.0,
+                "harina_3": 0.0,
+                "harina_1_nombre": "GRAN FUERZA (GF)",
+                "harina_2_nombre": "HARINA 2",
+                "harina_3_nombre": "HARINA 3",
+                "agua_hidratacion": 62.0,
+                "sal": 2.0,
+                "levadura": 0.4,
+                "tipo_levadura": "seca",
+                "prefermento": 0.0,
+                "tipo_de_prefermento": "poolish",
+                "inoculo_masa_madre": 33.3,
+                "hidratacion_masa_madre": 100.0,
+                "harina_para_prefermento": "harina 1",
+                "levadura_prefermento": 0.0,
+                "tang_zhong": 0.0,
+                "base_tang_zhong": "agua",
+                "habilitar_ingredientes_extras": True,
+                "malta": 0.0,
+                "azucar": 1.5,
+                "aove": 2.0,
+                "mantequilla": 0.0,
+                "leche_en_polvo": 0.0,
+                "leche_liquida": 0.0,
+                "huevo": 0.0,
+                "calcular_hidratacion_real": False
+            },
+            "pizza_romana_alla_pala": {
+                "masa_final_objetivo": 500.0,
+                "harina_1": 100.0,
+                "harina_2": 0.0,
+                "harina_3": 0.0,
+                "harina_1_nombre": "GRAN FUERZA (GF)",
+                "harina_2_nombre": "HARINA 2",
+                "harina_3_nombre": "HARINA 3",
+                "agua_hidratacion": 75.0,
+                "sal": 2.5,
+                "levadura": 0.8,
+                "tipo_levadura": "seca",
+                "prefermento": 0.0,
+                "tipo_de_prefermento": "poolish",
+                "inoculo_masa_madre": 33.3,
+                "hidratacion_masa_madre": 100.0,
+                "harina_para_prefermento": "harina 1",
+                "levadura_prefermento": 0.0,
+                "tang_zhong": 0.0,
+                "base_tang_zhong": "agua",
+                "habilitar_ingredientes_extras": True,
+                "malta": 0.0,
+                "azucar": 0.0,
+                "aove": 3.0,
+                "mantequilla": 0.0,
+                "leche_en_polvo": 0.0,
+                "leche_liquida": 0.0,
+                "huevo": 0.0,
+                "calcular_hidratacion_real": False
+            },
+            "pizza_romana_tonda": {
+                "masa_final_objetivo": 250.0,
+                "harina_1": 100.0,
+                "harina_2": 0.0,
+                "harina_3": 0.0,
+                "harina_1_nombre": "MEDIA FUERZA (MF)",
+                "harina_2_nombre": "HARINA 2",
+                "harina_3_nombre": "HARINA 3",
+                "agua_hidratacion": 55.0,
+                "sal": 2.5,
+                "levadura": 0.8,
+                "tipo_levadura": "seca",
+                "prefermento": 0.0,
+                "tipo_de_prefermento": "poolish",
+                "inoculo_masa_madre": 33.3,
+                "hidratacion_masa_madre": 100.0,
+                "harina_para_prefermento": "harina 1",
+                "levadura_prefermento": 0.0,
+                "tang_zhong": 0.0,
+                "base_tang_zhong": "agua",
+                "habilitar_ingredientes_extras": True,
+                "malta": 0.0,
+                "azucar": 0.0,
+                "aove": 3.0,
+                "mantequilla": 0.0,
+                "leche_en_polvo": 0.0,
+                "leche_liquida": 0.0,
+                "huevo": 0.0,
+                "calcular_hidratacion_real": False
+            },
+            "trenza_de_aragón": {
+                "masa_final_objetivo": 500.0,
+                "harina_1": 50.0,
+                "harina_2": 50.0,
+                "harina_3": 0.0,
+                "harina_1_nombre": "VILLAMAYOR F.GALICIA W220",
+                "harina_2_nombre": "REYES HR6 W370-W400",
+                "harina_3_nombre": "HARINA 3",
+                "agua_hidratacion": 50.0,
+                "sal": 2.0,
+                "levadura": 5.0,
+                "tipo_levadura": "fresca",
+                "prefermento": 0.0,
+                "tipo_de_prefermento": "poolish",
+                "inoculo_masa_madre": 33.3,
+                "hidratacion_masa_madre": 100.0,
+                "harina_para_prefermento": "harina 1",
+                "levadura_prefermento": 0.6,
+                "tang_zhong": 0.0,
+                "base_tang_zhong": "agua",
+                "habilitar_ingredientes_extras": True,
+                "malta": 0.0,
+                "azucar": 8.0,
+                "aove": 0.0,
+                "mantequilla": 5.0,
+                "leche_en_polvo": 0.0,
+                "leche_liquida": 0.0,
+                "huevo": 0.0,
+                "calcular_hidratacion_real": False,
+                "notas": "## Notas\n\n* Porcentajes para aplicar a otras cantidades de harina.\n* Peso en gramos calculado para la fórmula de la receta.\n    > **294g de harina - 500g de masa - peso total 980g**\n\n## Resto de ingredientes de la fórmula.\n\n### Laminado:\n* Mantequilla: 34.01% (100g)\n\n### Crema:\n* Yema de huevo: 18.37% (54g - 3 yemas)\n* Azúcar: 20,41% (60g)\n* Agua: 10,20% (30g)\n\n### Frutos Secos:\n* Almendra laminada: 17.01% (50g)\n* Nueces (trituradas): 17.01% (50g)\n* Pasas: 17.01% (50g)\n> (dejar las pasas de remojo en ron un par de horas)\n\n### Glase:\n* Azúcar glas: 25,17% (74g)\n* Agua: 4,08% (12g)\n\n# Paso a paso\n\n## Elaboración de la masa laminada\n\nMezcla (los ingredientes de la fórmula) las harinas, el azúcar, la sal, la levadura desmenuzada y el agua. Amasa unos 5–8 minutos hasta desarrollar el gluten, integra los 14.7 g de mantequilla blanda y sigue amasando hasta obtener una bola lisa y elástica. Forma una bola, tápala y deja reposar 30 minutos en la nevera.\n\nColoca los 100 g de mantequilla fría entre dos papeles de horno y aplástala con el rodillo hasta formar un rectángulo uniforme de unos 15 × 20 cm. Guardar en nevera para que esté fría pero flexible.\n\nEstira la masa en un rectángulo del doble de largo que la placa de mantequilla. Coloca la mantequilla en el centro, dobla los dos extremos de la masa hacia el medio para cubrirla por completo y sella bien los bordes.\n\nPrimer pliegue sencillo. Estira el bloque suavemente a lo largo hasta obtener un rectángulo alargado (unos 50 cm) con un grosor parejo. Dobla el tercio superior hacia el centro y el tercio inferior encima (como un tríptico). Envuelve en film y refrigera 30 minutos.\n\nSegundo y tercer pliegue. Saca la masa, gírala 90° (dejando el lomo cerrado a un lado como un libro), estira de nuevo a lo largo y repite el pliegue en tres. Refrigera otros 30 minutos. Haz un tercer y último pliegue igual y deja reposar en frío al menos 30–45 minutos antes del estirado final.\n\n## Elaboración de la crema de yema\n\nCuece el azúcar con el agua a fuego suave hasta disolver (almíbar ligero), incorpóralo poco a poco sobre las yemas removiendo y vuelve al cazo a fuego bajo sin dejar de remover hasta que espese. Cúbrela a piel con film y deja enfríar por completo.\n\n## Formado, fermentación y horneado\n\nEstira la masa fría formando un rectángulo fino (35 × 45 cm), reparte la crema de yema en una capa uniforme dejando 1 cm libre  en un borde largo (para que después no se salga la crema y poder sellar), esparce por encima las nueces, la almendra y las pasas. Enrolla apretando con suavidad desde el lado largo con crema hacia el lado que quedo sin crema, para formar un rulo.\n\nPasa el rulo a un papel de horno, corta el rulo a lo largo por la mitad (corta dejando una punta, sin cortar, como unos 2cm ya unidos) y entrelaza ambas mitades con los cortes hacia arriba.\nCubre con un paño y déja levar a temperatura ambiente (22–25 °C) entre 1 hora y 1 hora y media, hasta que doble su volumen y se note esponjosa al tacto.\n\nPrecalienta a 180–200 °C (calor arriba y abajo) y hornea unos 30/35 minutos hasta que esté dorada; si se tuesta demasiado por arriba, tapa con una bandeja o papel aluminio.\n\nCuando este a punto de salir del horno, mezcla el azúcar glas con el agua hasta lograr una textura fluida y pincela la trenza todavía caliente. Déjala enfriar sobre rejilla antes de cortar."
             }
         }
 
@@ -462,6 +497,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN]["store_harinas"] = store_harinas
     hass.data[DOMAIN]["formulas"] = data_formulas
     hass.data[DOMAIN]["harinas"] = listado_harinas
+    hass.data[DOMAIN]["entry_id"] = entry.entry_id
 
     if not hass.data[DOMAIN].get("static_registered"):
         try:
@@ -498,6 +534,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.services.async_register(DOMAIN, "anadir_harina", gestion_anadir_harina_service)
     hass.services.async_register(DOMAIN, "eliminar_harina", gestion_eliminar_harina_service)
     hass.services.async_register(DOMAIN, "guardar_notas", guardar_notas_service)
+    hass.services.async_register(
+        DOMAIN,
+        "restaurar_formulas_fabrica",
+        restaurar_formulas_fabrica_service,
+        schema=vol.Schema({}),
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "exportar_formula",
+        exportar_formula_service,
+        schema=vol.Schema({vol.Optional("nombre"): cv.string}),
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "importar_formula",
+        importar_formula_service,
+        schema=vol.Schema({
+            vol.Required("nombre"): cv.string,
+            vol.Required("datos"): dict,
+        }),
+    )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
@@ -514,7 +572,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "guardar_formula", "confirmar_sobreescritura", "eliminar_formula", 
             "confirmar_eliminacion", "cargar_formula_en_sliders", "alternar_tipo_levadura", 
             "alternar_tang_zhong_base", "balancear_harinas", "anadir_harina", "eliminar_harina",
-            "guardar_notas"
+            "guardar_notas", "restaurar_formulas_fabrica", "exportar_formula", "importar_formula"
         ]:
             hass.services.async_remove(DOMAIN, servicio)
             
@@ -815,7 +873,10 @@ async def guardar_formula_service(call: ServiceCall):
     data = hass.data[DOMAIN]["formulas"]
 
     data[nombre_id] = obtener_datos_interfaz(hass)
+    data = dict(sorted(data.items(), key=lambda x: x[0].lower()))
+    hass.data[DOMAIN]["formulas"] = data
     await store.async_save(data)
+
     _LOGGER.info("Fórmula '%s' persistida con éxito en el Store seguro.", nombre_id)
 
     const.RECETA_ACTIVA_MEMORIA = nombre_limpio_receta
@@ -859,7 +920,10 @@ async def confirmar_sobreescritura_service(call: ServiceCall):
     data = hass.data[DOMAIN]["formulas"]
     
     data[nombre_id] = obtener_datos_interfaz(hass)
+    data = dict(sorted(data.items(), key=lambda x: x[0].lower()))
+    hass.data[DOMAIN]["formulas"] = data
     await store.async_save(data)
+
     _LOGGER.info("Fórmula '%s' actualizada en el Store seguro.", nombre_id)
 
     if hass.states.get("text.nombre_nueva_formula") is not None:
@@ -1204,3 +1268,205 @@ async def sincronizar_selectores_harina(hass: HomeAssistant, lista_harinas):
 
     except Exception as ex:
         _LOGGER.error("No se pudo sincronizar de forma nativa la lista de harinas en las entidades: %s", ex)
+
+# ==========================================
+#   BACKUP, IMPORTACIÓN Y RESET DE FÓRMULAS
+# ==========================================
+
+CLAVES_FORMULA_PERMITIDAS = {
+    "masa_final_objetivo": float,
+    "harina_1": float,
+    "harina_2": float,
+    "harina_3": float,
+    "harina_1_nombre": str,
+    "harina_2_nombre": str,
+    "harina_3_nombre": str,
+    "agua_hidratacion": float,
+    "sal": float,
+    "levadura": float,
+    "tipo_levadura": str,
+    "prefermento": float,
+    "tipo_de_prefermento": str,
+    "inoculo_masa_madre": float,
+    "hidratacion_masa_madre": float,
+    "harina_para_prefermento": str,
+    "levadura_prefermento": float,
+    "tang_zhong": float,
+    "base_tang_zhong": str,
+    "habilitar_ingredientes_extras": bool,
+    "malta": float,
+    "azucar": float,
+    "aove": float,
+    "mantequilla": float,
+    "leche_en_polvo": float,
+    "leche_liquida": float,
+    "huevo": float,
+    "calcular_hidratacion_real": bool,
+    "notas": str,
+}
+
+
+async def restaurar_formulas_fabrica_service(call: ServiceCall):
+    """Elimina el Store de fórmulas y recarga la integración para restaurar el catálogo original."""
+    from . import const
+    hass = call.hass
+
+    store_formulas = hass.data[DOMAIN]["store_formulas"]
+    await store_formulas.async_remove()
+
+    const.RECETA_ACTIVA_MEMORIA = "---"
+    const.NOTAS_ACTIVA_MEMORIA = ""
+    _LOGGER.info("Catálogo de fórmulas eliminado. Recargando integración para restaurar valores de fábrica.")
+
+    entry_id = hass.data[DOMAIN].get("entry_id")
+    if entry_id:
+        hass.async_create_task(hass.config_entries.async_reload(entry_id))
+
+
+async def exportar_formula_service(call: ServiceCall) -> dict:
+    """Devuelve en formato JSON limpio la fórmula solicitada o todo el catálogo."""
+    from . import const
+    hass = call.hass
+
+    nombre_solicitado = call.data.get("nombre")
+    formulas = hass.data[DOMAIN].get("formulas", {})
+
+    if nombre_solicitado == "__TODAS__":
+        catalogo = {}
+        for fid, fdatos in formulas.items():
+            nombre_bonito = str(fdatos.get("nombre_display") or fid.replace("_", " ").upper())
+            catalogo[nombre_bonito] = dict(fdatos)
+        return {
+            "app": "porcentaje_panadero",
+            "tipo": "backup_completo",
+            "version": 1,
+            "formulas": catalogo,
+        }
+
+    objetivo = nombre_solicitado or const.RECETA_ACTIVA_MEMORIA
+    if objetivo and str(objetivo).strip() not in ["", "---", "unknown", "unavailable"]:
+        nombre_limpio = str(objetivo).strip()
+        nombre_id = nombre_limpio.replace(" ", "_").lower()
+        if nombre_id in formulas:
+            return {
+                "app": "porcentaje_panadero",
+                "tipo": "formula_unica",
+                "version": 1,
+                "nombre": nombre_limpio,
+                "datos": dict(formulas[nombre_id]),
+            }
+
+    return {
+        "app": "porcentaje_panadero",
+        "tipo": "formula_unica",
+        "version": 1,
+        "nombre": "Formula Personalizada",
+        "datos": obtener_datos_interfaz(hass),
+    }
+
+
+def _sanitizar_datos_formula(datos_raw: dict) -> dict:
+    datos_limpios = {}
+    for clave, tipo_esperado in CLAVES_FORMULA_PERMITIDAS.items():
+        if clave not in datos_raw:
+            continue
+        val = datos_raw[clave]
+        try:
+            if tipo_esperado is float:
+                datos_limpios[clave] = float(val)
+            elif tipo_esperado is bool:
+                datos_limpios[clave] = bool(val)
+            elif tipo_esperado is str:
+                datos_limpios[clave] = str(val)
+        except (ValueError, TypeError):
+            continue
+    return datos_limpios
+
+
+async def importar_formula_service(call: ServiceCall):
+    """Valida e importa 1 fórmula o un backup completo desde JSON al Store."""
+    from . import const
+    hass = call.hass
+
+    nombre_raw = str(call.data.get("nombre", "")).strip()
+    datos_raw = call.data.get("datos")
+
+    if not isinstance(datos_raw, dict):
+        raise ServiceValidationError("El archivo JSON no tiene una estructura válida.")
+
+    store = hass.data[DOMAIN]["store_formulas"]
+    data = hass.data[DOMAIN]["formulas"]
+
+    if "formulas" in datos_raw and isinstance(datos_raw["formulas"], dict):
+        importadas = 0
+        ultima_nombre = None
+        for nom_item, f_datos in datos_raw["formulas"].items():
+            if not isinstance(f_datos, dict) or "agua_hidratacion" not in f_datos:
+                continue
+            limpios = _sanitizar_datos_formula(f_datos)
+            nom_clean = str(nom_item).strip()
+            if not nom_clean:
+                continue
+            fid = nom_clean.replace(" ", "_").lower()
+            data[fid] = limpios
+            importadas += 1
+            ultima_nombre = nom_clean
+
+        if importadas == 0:
+            raise ServiceValidationError("No se encontraron fórmulas válidas en el backup.")
+
+        data = dict(sorted(data.items(), key=lambda x: x[0].lower()))
+        hass.data[DOMAIN]["formulas"] = data
+        await store.async_save(data)
+        _LOGGER.info("Importadas %d fórmulas desde backup JSON.", importadas)
+
+        componente_select = hass.data.get("select")
+        if componente_select and hasattr(componente_select, "entities"):
+            for entidad in componente_select.entities:
+                if entidad.entity_id == "select.formula_de_receta":
+                    await entidad.async_recargar_recetas()
+
+        hass.bus.fire("porcentaje_panadero_recetas_actualizadas", {})
+        return
+
+    if not nombre_raw or nombre_raw in ["---", "unknown", "unavailable"]:
+        raise ServiceValidationError("El archivo JSON no contiene un nombre de fórmula válido.")
+
+    if "agua_hidratacion" not in datos_raw:
+        raise ServiceValidationError("El archivo JSON no tiene una estructura válida de Porcentaje Panadero.")
+
+    datos_limpios = _sanitizar_datos_formula(datos_raw)
+
+    nombre_final = nombre_raw
+    nombre_id = nombre_final.replace(" ", "_").lower()
+
+    if nombre_id in data:
+        contador = 2
+        while f"{nombre_id}_importada_{contador}" in data:
+            contador += 1
+        sufijo = "importada" if f"{nombre_id}_importada" not in data else f"importada_{contador}"
+        nombre_final = f"{nombre_raw} ({sufijo})"
+        nombre_id = nombre_final.replace(" ", "_").lower()
+
+    data[nombre_id] = datos_limpios
+    data = dict(sorted(data.items(), key=lambda x: x[0].lower()))
+    hass.data[DOMAIN]["formulas"] = data
+    await store.async_save(data)
+    _LOGGER.info("Fórmula '%s' importada y guardada con éxito.", nombre_id)
+
+    const.RECETA_ACTIVA_MEMORIA = nombre_final
+
+    componente_select = hass.data.get("select")
+    if componente_select and hasattr(componente_select, "entities"):
+        for entidad in componente_select.entities:
+            if entidad.entity_id == "select.formula_de_receta":
+                await entidad.async_recargar_recetas()
+
+    hass.bus.fire("porcentaje_panadero_recetas_actualizadas", {})
+    await asyncio.sleep(0.1)
+
+    if hass.states.get("select.formula_de_receta") is not None:
+        await hass.services.async_call("select", "select_option", {
+            "entity_id": "select.formula_de_receta",
+            "option": nombre_final
+        })
