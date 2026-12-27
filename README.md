@@ -30,6 +30,9 @@
 * **Exponential Biological Kinetics:** Integrates a proofing speed engine based on true Arrhenius (Van 't Hoff) thermodynamic curves. It yields highly accurate time predictions for both standard room fermentation (24°C) and extreme cold retardation in fridges (5°C) for extended dough maturations.
 * **Recipes** Secure native recipes persistence via Home Assistant Store.
 * **Preparation & Notes Notebook:** Save step-by-step preparation notes with Markdown formatting per recipe.
+* **PDF Technical Sheet Export:** Directly download a `.pdf` file with the formula and preparation notes from the Control Panel.
+* **JSON Backups & Import:** Export the selected formula or the full catalog to `.json`, and import individual recipes or full backups with automatic A–Z alphabetical sorting from the Control Panel.
+* **Factory Reset:** Restore the original formula catalog from the Control Panel.
 
 
 ### ⚙️ Configuration Parameters
@@ -63,7 +66,7 @@ This way, all you need to do is add the **Porcentaje Panadero Card** to your das
 	Settings > Dashboards > Resources
 
 	ADD RESOURCE
-	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.5.0`
+	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.5.5`
 	* **Resource type:** JavaScript Module (`JavaScript Module`)
 
 
@@ -90,8 +93,17 @@ The integration automatically generates **78 native entities** and registers its
    * **Preparation / Notes**: Step-by-step recipe notes with Markdown formatting.
 3. Repeat these steps to add the remaining modules!
 
+---
 
-## 📸 Screenshots
+### 🛠 Contributions & Community Recipes
+
+- In the root of this repository you will find the [`Recipes/`](https://github.com/DelBierzo/porcentaje_panadero/tree/main/Recipes) folder containing individual `.json` files ready to download and import from the **Control Panel**.
+- If you would like to share your own formulas with the community, open a *Pull Request* adding your `.json` file to the matching language folder.
+- If you have any ideas or improvements, you are also welcome to open a *Pull Request* or report a *bug*.
+
+---
+
+### 📸 Screenshots
 <p align="center">
   <img src="images/cap_bas.png" width="100%" alt="Tarjetas">
 </p>
@@ -117,6 +129,9 @@ Herramienta avanzada para calcular masas de pan basada en el porcentaje panadero
 * **Cinética Biológica Exponencial:** Integra un motor de estimación de levado basado en las curvas termodinámicas reales de Arrhenius (Van 't Hoff). Ofrece predicciones exactas tanto a temperatura ambiente estándar de obrador (24°C) como en aletargamiento de frío extremo en nevera (5°C) para fermentaciones prolongadas.
 * **Recetas** Asegura la persistencia de recetas nativas a través de Home Assistant Store.
 * **Cuaderno de Elaboración y Notas:** Guarda el paso a paso de cada receta o notas con formato Markdown.
+* **Exportación de Ficha Técnica en PDF:** Descarga directamente un archivo `.pdf` con la fórmula y notas de elaboración, desde el Panel de Control.
+* **Copias de Seguridad e Importación (JSON):** Exporta la fórmula seleccionada o el catálogo completo en `.json`, e importa recetas individuales o copias completas ordenándose automáticamente de la A a la Z, desde el Panel de Control.
+* **Restauración de Fábrica:** Restaura el catálogo original de fórmulas desde el Panel de Control.
 
 
 ### ⚙️ Parámetros de Configuración
@@ -150,7 +165,7 @@ De este modo no tienes mas que añadir la tarjeta Porcentaje Panadero Card a tu 
 	Configuración > Paneles > Recursos
 
 	AÑADIR RECURSO
-	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.5.0`
+	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.5.5`
 	* **Tipo de recurso:** Módulo JavaScript (`JavaScript Module`)
 
 
@@ -179,11 +194,13 @@ La integración genera de forma automática **78 entidades nativas** y registra 
 
 ---
 
-### 🛠️ Contribuciones / Contributions
+### 🛠 Contribuciones y Recetario Comunitario
 
-* Si deseas modificar las ecuaciones panaderas internas o proponer mejoras en la interfaz Lovelace, eres más que bienvenido a abrir un *Pull Request* o reportar un *Issue*.
-* If you would like to tweak the internal baking equations or suggest improvements to the Lovelace interface, you are more than welcome to open a *Pull Request* or report an *Issue*.
+- En la raíz de este repositorio encontrarás la carpeta [`Recetas/`](https://github.com/DelBierzo/porcentaje_panadero/tree/main/Recetas) en formato individual `.json` lista para descargar e importar desde el **Panel de Control**.
+- Si quieres compartir tus propias fórmulas con la comunidad, abre un *Pull Request* añadiendo tu archivo `.json` en la carpeta del idioma correspondiente.
+- Si tienes alguna idea o mejora, también eres bienvenido a abrir un *Pull Request* o reportar un *error*.
 
 ---
 
 Developed with 🥖 & ☕ by **[@DelBierzo](https://github.com/DelBierzo)**.
+
