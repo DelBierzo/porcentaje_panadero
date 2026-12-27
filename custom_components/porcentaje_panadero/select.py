@@ -161,7 +161,7 @@ class PanSelectMenu(SelectEntity):
         data = self.hass.data[DOMAIN].get("formulas", {})
         if data:
             nuevas_opciones = ["---"]
-            for k in data.keys():
+            for k in sorted(data.keys(), key=lambda x: x.lower()):
                 # Si coincide con la receta activa en memoria, forzamos su nombre estético exacto
                 if const.RECETA_ACTIVA_MEMORIA != "---" and k == const.RECETA_ACTIVA_MEMORIA.strip().replace(" ", "_").lower():
                     nuevas_opciones.append(const.RECETA_ACTIVA_MEMORIA)
@@ -171,6 +171,7 @@ class PanSelectMenu(SelectEntity):
         else:
             self._options = ["---"]
         self.async_write_ha_state()
+
 
     async def async_added_to_hass(self):
         """Se ejecuta al arrancar de forma asíncrona escuchando las señales del obrador."""

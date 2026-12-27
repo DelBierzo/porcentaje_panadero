@@ -50,5 +50,35 @@
     "text": {
       "nombre_nueva_formula": { "name": "Name to Save" }
     }
+  },
+  "services": {
+    "restaurar_formulas_fabrica": {
+      "name": "Restore factory formulas",
+      "description": "Deletes custom formulas and restores the integration's original catalog."
+    },
+    "exportar_formula": {
+      "name": "Export formula",
+      "description": "Returns the complete data of a formula in JSON format for backup.",
+      "fields": {
+        "nombre": {
+          "name": "Formula name",
+          "description": "Name of the formula to export (optional; exports the active one by default)."
+        }
+      }
+    },
+    "importar_formula": {
+      "name": "Import formula",
+      "description": "Validates and adds a formula from a JSON object to the database.",
+      "fields": {
+        "nombre": {
+          "name": "Formula name",
+          "description": "Name under which the imported formula will be saved."
+        },
+        "datos": {
+          "name": "Formula data",
+          "description": "JSON dictionary with the formula parameters."
+        }
+      }
+    }
   }
 }

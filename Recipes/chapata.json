@@ -1,0 +1,37 @@
+{
+  "app": "porcentaje_panadero",
+  "tipo": "formula_unica",
+  "version": 1,
+  "nombre": "ciabatta",
+  "datos": {
+    "masa_final_objetivo": 800,
+    "harina_1": 78,
+    "harina_2": 22,
+    "harina_3": 0,
+    "harina_1_nombre": "REYES HR6 W370-W400",
+    "harina_2_nombre": "REYES HR GALEGA PEDRA",
+    "harina_3_nombre": "HARINA 3",
+    "agua_hidratacion": 90,
+    "sal": 2,
+    "levadura": 0.12,
+    "tipo_levadura": "seca",
+    "prefermento": 20,
+    "tipo_de_prefermento": "masa madre",
+    "inoculo_masa_madre": 33.3,
+    "hidratacion_masa_madre": 100,
+    "harina_para_prefermento": "harina 1",
+    "levadura_prefermento": 0.2,
+    "tang_zhong": 0,
+    "base_tang_zhong": "agua",
+    "habilitar_ingredientes_extras": false,
+    "malta": 0,
+    "azucar": 0,
+    "aove": 0,
+    "mantequilla": 0,
+    "leche_en_polvo": 0,
+    "leche_liquida": 0,
+    "huevo": 0,
+    "calcular_hidratacion_real": false
+  }
+}
+

@@ -1,0 +1,38 @@
+{
+  "app": "porcentaje_panadero",
+  "tipo": "formula_unica",
+  "version": 1,
+  "nombre": "milk and egg burger buns (x6 95g)",
+  "datos": {
+    "masa_final_objetivo": 570,
+    "harina_1": 100,
+    "harina_2": 0,
+    "harina_3": 0,
+    "harina_1_nombre": "FUERZA (F)",
+    "harina_2_nombre": "HARINA 2",
+    "harina_3_nombre": "HARINA 3",
+    "agua_hidratacion": 16.7,
+    "sal": 2,
+    "levadura": 1.67,
+    "tipo_levadura": "seca",
+    "prefermento": 0,
+    "tipo_de_prefermento": "poolish",
+    "inoculo_masa_madre": 33.3,
+    "hidratacion_masa_madre": 100,
+    "harina_para_prefermento": "harina 1",
+    "levadura_prefermento": 0,
+    "tang_zhong": 0,
+    "base_tang_zhong": "agua",
+    "habilitar_ingredientes_extras": true,
+    "malta": 0,
+    "azucar": 10,
+    "aove": 0,
+    "mantequilla": 7,
+    "leche_en_polvo": 0,
+    "leche_liquida": 33.4,
+    "huevo": 16.7,
+    "calcular_hidratacion_real": false,
+    "notas": "In a bowl combine the flour, water, milk, sugar, egg, and salt. Knead for 4–5 minutes, add the butter, and knead for another 6–7 minutes until the dough pulls cleanly away from the bowl.\n\nGrease a container with sunflower oil, place the dough inside, cover with plastic wrap, and let rest for 45 minutes at 24 °C. Degas gently and repeat the rest for another 30 minutes.\n\nDegas again, divide into 95 g portions, shape into balls, and place them in a baking pan greased with sunflower oil; brush the tops lightly with sunflower oil as well.\n\nLet proof for 40 minutes at 24 °C.\n\nVery gently, so they do not deflate, brush with beaten egg mixed with a splash of milk, and sprinkle with sesame seeds.\n\nPreheat the oven to 160 °C and bake for 25 minutes.\n"
+  }
+}
+

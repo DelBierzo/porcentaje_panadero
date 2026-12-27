@@ -10,12 +10,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     config_app = hass.data[DOMAIN][entry.entry_id]
 
     config_numbers = [
-        ("masa_final_objetivo", 1000.0, 100.0, 10000.0, 50.0, "g", "mdi:scale-balance"),
+        ("masa_final_objetivo", 1000.0, 100.0, 10000.0, 10.0, "g", "mdi:scale-balance"),
         ("harina_1", 100.0, 0.0, 100.0, 1.0, "%", "mdi:grain"),
         ("harina_2", 0.0, 0.0, 100.0, 1.0, "%", "mdi:grain"),
         ("harina_3", 0.0, 0.0, 100.0, 1.0, "%", "mdi:grain"),
         ("agua_hidratacion", 60.0, 10.0, 100.0, 0.5, "%", "mdi:water"),
-        ("sal", 2.0, 0.0, 5.0, 0.1, "%", "mdi:shaker-outline"),
+        ("sal", 1.8, 0.0, 5.0, 0.1, "%", "mdi:shaker-outline"),
         ("levadura", 0.7, 0.0, 9.0, 0.01, "%", "mdi:yeast"),
         ("prefermento", 0.0, 0.0, 100.0, 1.0, "%", "mdi:chart-bubble"),
         ("hidratacion_masa_madre", 100.0, 20.0, 150.0, 1.0, "%", "mdi:flask-round-bottom"),

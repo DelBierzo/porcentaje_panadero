@@ -1,0 +1,38 @@
+{
+  "app": "porcentaje_panadero",
+  "tipo": "formula_unica",
+  "version": 1,
+  "nombre": "baguettes 66% poolish (x3 300g)",
+  "datos": {
+    "masa_final_objetivo": 900,
+    "harina_1": 100,
+    "harina_2": 0,
+    "harina_3": 0,
+    "harina_1_nombre": "VILLAMAYOR F.GALICIA W220",
+    "harina_2_nombre": "HARINA 2",
+    "harina_3_nombre": "HARINA 3",
+    "agua_hidratacion": 66,
+    "sal": 2,
+    "levadura": 0.36,
+    "tipo_levadura": "seca",
+    "prefermento": 66,
+    "tipo_de_prefermento": "poolish",
+    "inoculo_masa_madre": 33.3,
+    "hidratacion_masa_madre": 100,
+    "harina_para_prefermento": "harina 1",
+    "levadura_prefermento": 0.21,
+    "tang_zhong": 0,
+    "base_tang_zhong": "agua",
+    "habilitar_ingredientes_extras": false,
+    "malta": 0,
+    "azucar": 0,
+    "aove": 0,
+    "mantequilla": 0,
+    "leche_en_polvo": 0,
+    "leche_liquida": 0,
+    "huevo": 0,
+    "calcular_hidratacion_real": false,
+    "notas": "### POOLISH:\nDissolve the yeast in the water, add the flour, and stir until smooth. Cover the bowl with plastic wrap and let rest for 12 to 16 hours at around 21 °C.\n\n### MIXING:\nAdd all ingredients to the mixer bowl, including the Poolish. In a spiral mixer, mix on first speed for 3 minutes to combine the ingredients. Finish mixing on second speed for 3 to 4 minutes. The dough should be supple and moderately soft. Ideal dough temperature is 24 °C.\n\n### BULK FERMENTATION:\n2 hours.\n\n### FOLDS:\nFold the dough once every hour.\n\n### DIVIDING AND SHAPING:\nDivide the dough into 300 g pieces. Pre-shape gently into rounds and let rest seam-side up, covered with plastic on a lightly floured bench. Once the dough has relaxed sufficiently (10 to 30 minutes, depending on how tightly it was shaped), form long, slender, elegant baguettes. Place them on pleated linen couche cloths, leaving enough space between loaves so they can expand without tearing during final proof. Cover the pieces with linen and plastic to protect from drafts and prevent a skin from forming on the surface.\n\n### FINAL PROOF:\n1 to 1.5 hours at 24 °C.\n\n### BAKING:\nWith normal steam, bake at 240 °C for 26 to 28 minutes.\n"
+  }
+}
+
