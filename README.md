@@ -97,7 +97,7 @@ The integration automatically generates **78 native entities** and registers its
 
 ### 🛠 Contributions & Community Recipes
 
-- In the root of this repository you will find the [`Recipes/`](https://github.com/DelBierzo/porcentaje_panadero/tree/main/Recipes) folder containing individual `.json` files ready to download and import from the **Control Panel**.
+- In the root of this repository you will find the [Recipes](https://github.com/DelBierzo/porcentaje_panadero/tree/main/Recipes) folder containing individual `.json` files ready to download and import from the **Control Panel**.
 - If you would like to share your own formulas with the community, open a *Pull Request* adding your `.json` file to the matching language folder.
 - If you have any ideas or improvements, you are also welcome to open a *Pull Request* or report a *bug*.
 
@@ -196,7 +196,7 @@ La integración genera de forma automática **78 entidades nativas** y registra 
 
 ### 🛠 Contribuciones y Recetario Comunitario
 
-- En la raíz de este repositorio encontrarás la carpeta [`Recetas/`](https://github.com/DelBierzo/porcentaje_panadero/tree/main/Recetas) en formato individual `.json` lista para descargar e importar desde el **Panel de Control**.
+- En la raíz de este repositorio encontrarás la carpeta [Recetas](https://github.com/DelBierzo/porcentaje_panadero/tree/main/Recetas) en formato individual `.json` lista para descargar e importar desde el **Panel de Control**.
 - Si quieres compartir tus propias fórmulas con la comunidad, abre un *Pull Request* añadiendo tu archivo `.json` en la carpeta del idioma correspondiente.
 - Si tienes alguna idea o mejora, también eres bienvenido a abrir un *Pull Request* o reportar un *error*.
 
