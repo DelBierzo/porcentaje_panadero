@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-	
-  ![HACS Custom](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg?style=for-the-badge)
-  ![Licencia MIT](https://img.shields.io/github/license/DelBierzo/porcentaje_panadero?style=for-the-badge&color=blue)
-  ![GitHub Release](https://img.shields.io/github/v/release/DelBierzo/porcentaje_panadero?style=for-the-badge&color=orange)
-  ![Descargas totales](https://img.shields.io/github/downloads/DelBierzo/porcentaje_panadero/total?style=for-the-badge&color=brightgreen&label=downloads)
+
+[![MARKETPLACE][marketplace-badge]][marketplace-link]
+[![LICENCIA][license-badge]][license-link]
+[![RELEASE][release-badge]][releases-link]
+[![DOWNLOADS][downloads-badge]][releases-link]
 
 </p>
 
@@ -60,7 +60,6 @@ This way, all you need to do is add the **Porcentaje Panadero Card** to your das
 2. In the top right corner, select **Add from link**.
 3. Paste the URL of this repository: `https://github.com/DelBierzo/porcentaje_panadero` (If prompted, select **Integration** and click **Add**).
 4. Now search for the **Porcentaje Panadero** repository, and install it.
-
 5. If it is not added automatically, make sure to add the corresponding resource:
 
 	Settings > Dashboards > Resources
@@ -159,7 +158,6 @@ De este modo no tienes mas que añadir la tarjeta Porcentaje Panadero Card a tu 
 2. En la esquina superior derecha selecciona **Añadir desde enlace**.
 3. Pega la URL de este repositorio: `https://github.com/DelBierzo/porcentaje_panadero` (Si te pregunta, selecciona **Integración** y haz clic en **Añadir**).
 4. Ahora busca el repositorio **Porcentaje Panadero**, e instala.
-
 5. Si no se añade automáticamente, asegúrate de añadir el recurso correspondiente:
 
 	Configuración > Paneles > Recursos
@@ -204,3 +202,12 @@ La integración genera de forma automática **78 entidades nativas** y registra 
 
 Developed with 🥖 & ☕ by **[@DelBierzo](https://github.com/DelBierzo)**.
 
+<!------>
+
+[marketplace-badge]: https://img.shields.io/badge/HOME_ASSISTANT-MARKETPLACE-blue.svg?style=flat
+[marketplace-link]: https://github.com/hacs/integration
+[downloads-badge]: https://img.shields.io/github/downloads/DelBierzo/porcentaje_panadero/total?style=flat&label=DOWNLOADS&color=green&cacheSeconds=1800
+[release-badge]: https://img.shields.io/github/v/release/DelBierzo/porcentaje_panadero?style=flat&label=RELEASE&color=orange
+[releases-link]: https://github.com/DelBierzo/porcentaje_panadero/releases
+[license-badge]: https://img.shields.io/github/license/DelBierzo/porcentaje_panadero?style=flat&label=LICENSE&color=red
+[license-link]: https://github.com/DelBierzo/porcentaje_panadero/blob/main/LICENSE
