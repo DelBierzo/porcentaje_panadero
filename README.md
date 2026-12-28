@@ -48,11 +48,10 @@ Define the **final dough weight** in grams and the rest of the calculation value
 
 ### 📥 Installation
 
-#### Marketplace (Recommended)
-
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DelBierzo&repository=porcentaje_panadero)
+[![OPEN IN HOME ASSISTANT](https://img.shields.io/badge/OPEN_IN_HOME_ASSISTANT-MARKETPLACE-18BCF2.svg?style=for-the-badge&logo=home-assistant&logoColor=white)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DelBierzo&repository=porcentaje_panadero)
 
 This way, all you need to do is add the **Porcentaje Panadero Card** to your dashboard.
+
 
 #### Manual Installation:
 
@@ -146,11 +145,10 @@ Define en gramos la cantidad de **masa final** que deseas y, en **porcentaje**, 
 
 ### 📥 Instalación
 
-#### Marketplace (Recomendado)
-
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DelBierzo&repository=porcentaje_panadero)
+[![ABRIR EN HOME ASSISTANT](https://img.shields.io/badge/ABRIR_EN_HOME_ASSISTANT-MARKETPLACE-18BCF2.svg?style=for-the-badge&logo=home-assistant&logoColor=white)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DelBierzo&repository=porcentaje_panadero)
 
 De este modo no tienes mas que añadir la tarjeta Porcentaje Panadero Card a tu panel de control.
+
 
 #### Instalación manual:
 
