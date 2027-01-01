@@ -589,6 +589,7 @@ class PanSensor(SensorEntity, RestoreEntity):
                 servicios_notify = self.hass.services.async_services().get("notify", {})
                 moviles = sorted([s for s in servicios_notify if s.startswith("mobile_app_")])
                 self._attributes["moviles_notify"] = moviles
+                self._attributes["panel_layout"] = self.hass.data.get(DOMAIN, {}).get("panel_layout")
 
             self.async_write_ha_state()
 
