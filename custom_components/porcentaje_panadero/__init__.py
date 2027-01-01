@@ -695,9 +695,9 @@ async def _async_registrar_recurso_lovelace(hass: HomeAssistant) -> None:
         manifest_data = await hass.async_add_executor_job(
             lambda: json.loads(manifest_path.read_text(encoding="utf-8"))
         )
-        version = manifest_data.get("version", "6.0.1")
+        version = manifest_data.get("version", "6.0.2")
     except Exception:
-        version = "6.0.1"
+        version = "6.0.2"
 
     url_base = "/porcentaje_panadero_ui/porcentaje-panadero-card.js"
     url_versionada = f"{url_base}?v={version}"
@@ -1802,9 +1802,9 @@ async def _async_registrar_panel_lateral(hass: HomeAssistant) -> None:
         manifest_data = await hass.async_add_executor_job(
             lambda: json.loads(manifest_path.read_text(encoding="utf-8"))
         )
-        version = manifest_data.get("version", "6.0.1")
+        version = manifest_data.get("version", "6.0.2")
     except Exception:
-        version = "6.0.1"
+        version = "6.0.2"
 
     url_js = f"/porcentaje_panadero_ui/porcentaje-panadero-card.js?v={version}"
     is_en = str(hass.config.language or "es").lower().startswith("en")
