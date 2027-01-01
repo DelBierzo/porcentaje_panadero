@@ -3822,15 +3822,15 @@ if (!window.customCards.some((c) => c.type === 'porcentaje-panadero-expander-car
   });
 }
 
-// PorcentajePanaderoDashboardPanel (Vista Lateral) v5.6.0 (31.12.2026)
+// PorcentajePanaderoDashboardPanel # v6.0.0 (01.01.2027)
 
 const PP_PANEL_DEFAULT_LAYOUT = new Array(
-  { card_type: 'custom:porcentaje-panadero-formula-card', col: 'izq', expanded: true },
-  { card_type: 'custom:porcentaje-panadero-calculadora-card', col: 'der', expanded: false },
-  { card_type: 'custom:porcentaje-panadero-notas-card', col: 'izq', expanded: false },
-  { card_type: 'custom:porcentaje-panadero-control-termico-card', col: 'der', expanded: false },
-  { card_type: 'custom:porcentaje-panadero-info-card', col: 'izq', expanded: false },
-  { card_type: 'custom:porcentaje-panadero-control-panel-card', col: 'der', expanded: false }
+  { card_type: 'custom:porcentaje-panadero-formula-card', col: 1, expanded: true },
+  { card_type: 'custom:porcentaje-panadero-calculadora-card', col: 2, expanded: false },
+  { card_type: 'custom:porcentaje-panadero-notas-card', col: 1, expanded: false },
+  { card_type: 'custom:porcentaje-panadero-control-termico-card', col: 2, expanded: false },
+  { card_type: 'custom:porcentaje-panadero-info-card', col: 1, expanded: false },
+  { card_type: 'custom:porcentaje-panadero-control-panel-card', col: 2, expanded: false }
 );
 
 class PorcentajePanaderoDashboardPanel extends HTMLElement {
@@ -3840,7 +3840,29 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
     this._initialized = false;
     this._cards = new Array();
     this._settingsOpen = false;
+    this._numCols = this._cargarNumCols();
     this._layout = this._cargarLayout();
+  }
+
+  _normalizarCol(val) {
+    if (val === 'izq' || val === 1 || val === '1') return 1;
+    if (val === 'der' || val === 2 || val === '2') return 2;
+    if (val === 'cen' || val === 3 || val === '3') return 3;
+    return 1;
+  }
+
+  _cargarNumCols() {
+    try {
+      const n = parseInt(localStorage.getItem('pp_dashboard_cols_v1') || '2', 10);
+      if (n >= 1 && n <= 3) return n;
+    } catch (e) {}
+    return 2;
+  }
+
+  _guardarNumCols() {
+    try {
+      localStorage.setItem('pp_dashboard_cols_v1', String(this._numCols));
+    } catch (e) {}
   }
 
   _cargarLayout() {
@@ -3849,7 +3871,10 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length === PP_PANEL_DEFAULT_LAYOUT.length) {
-          return parsed;
+          return parsed.map((item) => ({
+            ...item,
+            col: this._normalizarCol(item.col)
+          }));
         }
       }
     } catch (e) {}
@@ -3860,6 +3885,13 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
     try {
       localStorage.setItem('pp_dashboard_layout_v1', JSON.stringify(this._layout));
     } catch (e) {}
+  }
+
+  _getColsEfectivas() {
+    const w = window.innerWidth;
+    if (w <= 860) return 1;
+    if (w <= 1220 && this._numCols > 2) return 2;
+    return this._numCols;
   }
 
   set hass(hass) {
@@ -3889,25 +3921,30 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
     const isEn = (this._hass.language || 'es').startsWith('en');
     const style = document.createElement('style');
     style.textContent = [
-      ':host { position: fixed; inset: 0; display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; background-color: var(--primary-background-color); color: var(--primary-text-color); font-family: var(--paper-font-body1_-_font-family, inherit); box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); }',
+      ':host { display: flex; flex-direction: column; width: 100%; height: 100vh; height: 100dvh; overflow: hidden; background-color: var(--primary-background-color); color: var(--primary-text-color); font-family: var(--paper-font-body1_-_font-family, inherit); box-sizing: border-box; }',
       '.pp-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 56px; flex-shrink: 0; padding: 0 16px; background-color: var(--primary-background-color); color: var(--primary-text-color); z-index: 10; border-bottom: 1px solid var(--divider-color, rgba(255,255,255,0.08)); }',
-      '.pp-scroll-area { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; padding-bottom: env(safe-area-inset-bottom, 16px); }',
+      '.pp-scroll-area { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }',
       '.pp-toolbar-left { display: flex; align-items: center; gap: 12px; }',
       '.pp-toolbar-title { font-size: 20px; font-weight: 400; display: flex; align-items: center; gap: 8px; }',
       '.pp-gear-btn { background: transparent; border: none; color: var(--secondary-text-color); width: 38px; height: 38px; border-radius: 50%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }',
       '.pp-gear-btn:hover { background: rgba(128,128,128,0.16); color: var(--primary-text-color); }',
-      '.pp-cfg-box { max-width: 1280px; margin: 16px auto 0 auto; padding: 16px; background: var(--card-background-color, #fff); border: 1px solid var(--divider-color); border-radius: 14px; display: none; flex-direction: column; gap: 10px; box-sizing: border-box; }',
+      '.pp-cfg-box { width: calc(100% - 32px); margin: 16px 16px 0 16px; padding: 16px; background: var(--card-background-color, #fff); border: 1px solid var(--divider-color); border-radius: 14px; display: none; flex-direction: column; gap: 10px; box-sizing: border-box; flex-shrink: 0; max-height: 55vh; overflow-y: auto; }',
       '.pp-cfg-box.open { display: flex; }',
-      '.pp-cfg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--divider-color); padding-bottom: 10px; font-weight: bold; font-size: 14px; text-transform: uppercase; }',
+      '.pp-cfg-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--divider-color); padding-bottom: 10px; font-weight: bold; font-size: 14px; text-transform: uppercase; flex-wrap: wrap; }',
+      '.pp-cfg-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }',
+      '.pp-cols-seg { display: inline-flex; align-items: center; background: var(--secondary-background-color, rgba(0,0,0,0.06)); border: 1px solid var(--divider-color); border-radius: 8px; padding: 2px; gap: 2px; }',
+      '.pp-cols-lbl { font-size: 11px; font-weight: bold; color: var(--secondary-text-color); padding: 0 6px; text-transform: uppercase; }',
       '.pp-cfg-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--secondary-background-color, rgba(0,0,0,0.03)); flex-wrap: wrap; }',
       '.pp-cfg-name { font-size: 13px; font-weight: bold; flex: 1; min-width: 160px; }',
       '.pp-cfg-ctrls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }',
       '.pp-cfg-btn { border: 1px solid var(--divider-color); background: var(--card-background-color, #fff); color: var(--primary-text-color); border-radius: 6px; padding: 5px 10px; font-size: 11px; font-weight: bold; cursor: pointer; text-transform: uppercase; }',
+      '.pp-cfg-btn:disabled { opacity: 0.35; cursor: default; }',
       '.pp-cfg-btn.on { background: var(--primary-color, #2196f3); color: #fff; border-color: var(--primary-color, #2196f3); }',
+      '.pp-col-badge { font-size: 11px; font-weight: bold; color: var(--primary-text-color); min-width: 44px; text-align: center; text-transform: uppercase; }',
       '.pp-cfg-reset { background: var(--error-color, #db4437); color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-size: 11px; font-weight: bold; cursor: pointer; text-transform: uppercase; }',
-      '.pp-grid { max-width: 1280px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }',
-      '.pp-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }',
-      '@media (max-width: 860px) { .pp-grid { grid-template-columns: 1fr; padding: 16px; gap: 16px; } .pp-col { gap: 16px; } .pp-cfg-box { margin: 16px 16px 0 16px; } }'
+      '.pp-grid { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; margin: 0; padding: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; overflow: hidden; }',
+      '.pp-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; height: 100%; overflow-y: auto; overflow-x: hidden; padding-right: 4px; scrollbar-width: thin; }',
+      '@media (max-width: 860px) { :host { height: auto; min-height: 100vh; overflow: visible; } .pp-scroll-area { overflow: visible; display: block; } .pp-grid { display: block; height: auto; overflow: visible; } .pp-col { height: auto; overflow: visible; padding-right: 0; margin-bottom: 16px; } }'
     ].join('\n');
 
     this.shadowRoot.innerHTML = '';
@@ -3949,11 +3986,11 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
     scrollArea.append(this._cfgBox, this._grid);
     this.shadowRoot.append(toolbar, scrollArea);
 
-    this._esDosColumnas = window.innerWidth > 860;
+    this._colsActualesVista = this._getColsEfectivas();
     window.addEventListener('resize', () => {
-      const dosColsAhora = window.innerWidth > 860;
-      if (dosColsAhora !== this._esDosColumnas) {
-        this._esDosColumnas = dosColsAhora;
+      const colsAhora = this._getColsEfectivas();
+      if (colsAhora !== this._colsActualesVista) {
+        this._colsActualesVista = colsAhora;
         this._renderSettingsBox();
         this._renderGrid();
       }
@@ -3961,11 +3998,11 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
     this._renderSettingsBox();
     this._renderGrid();
   }
-  
+
   _renderSettingsBox() {
     if (!this._cfgBox || !this._hass) return;
     const isEn = (this._hass.language || 'es').startsWith('en');
-    const dosCols = window.innerWidth > 860;
+    const colsEfectivas = this._getColsEfectivas();
     this._cfgBox.classList.toggle('open', this._settingsOpen);
     if (!this._settingsOpen) return;
 
@@ -3975,21 +4012,55 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
     head.className = 'pp-cfg-head';
     const headTitle = document.createElement('span');
     headTitle.textContent = isEn ? 'CUSTOMIZE CARDS (NAME, POSITION & STATE)' : 'PERSONALIZAR TARJETAS (NOMBRE, POSICIÓN Y ESTADO)';
+
+    const headActions = document.createElement('div');
+    headActions.className = 'pp-cfg-head-actions';
+
+    if (window.innerWidth > 860) {
+      const colsSeg = document.createElement('div');
+      colsSeg.className = 'pp-cols-seg';
+      const colsLbl = document.createElement('span');
+      colsLbl.className = 'pp-cols-lbl';
+      colsLbl.textContent = isEn ? 'Columns:' : 'Columnas:';
+      colsSeg.appendChild(colsLbl);
+
+      [1, 2, 3].forEach((n) => {
+        const bCol = document.createElement('button');
+        bCol.type = 'button';
+        bCol.className = 'pp-cfg-btn' + (this._numCols === n ? ' on' : '');
+        bCol.textContent = String(n);
+        bCol.addEventListener('click', () => {
+          this._numCols = n;
+          this._guardarNumCols();
+          this._colsActualesVista = this._getColsEfectivas();
+          this._renderSettingsBox();
+          this._renderGrid();
+        });
+        colsSeg.appendChild(bCol);
+      });
+      headActions.appendChild(colsSeg);
+    }
+
     const btnReset = document.createElement('button');
     btnReset.type = 'button';
     btnReset.className = 'pp-cfg-reset';
     btnReset.textContent = isEn ? 'RESTORE DEFAULT' : 'RESTAURAR ORDEN';
     btnReset.addEventListener('click', () => {
+      this._numCols = 2;
+      this._guardarNumCols();
       this._layout = PP_PANEL_DEFAULT_LAYOUT.map((i) => ({ ...i }));
       this._guardarLayout();
+      this._colsActualesVista = this._getColsEfectivas();
       this._renderSettingsBox();
       this._renderGrid();
     });
-    head.append(headTitle, btnReset);
+
+    headActions.appendChild(btnReset);
+    head.append(headTitle, headActions);
     this._cfgBox.appendChild(head);
 
     this._layout.forEach((item, idx) => {
-      const colActual = String(item.col || 'izq').toLowerCase();
+      const colActual = Math.min(colsEfectivas, Math.max(1, this._normalizarCol(item.col)));
       const preset = PP_EXPANDER_PRESETS[item.card_type] || {};
       const nombreDefecto = isEn ? (preset.title_en || item.card_type) : (preset.title_es || item.card_type);
       const nombreMostrar = (item.custom_title || '').trim() !== '' ? item.custom_title.trim() : nombreDefecto;
@@ -4037,28 +4108,40 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
 
       ctrls.append(btnRename, btnExp);
 
-      if (dosCols) {
-        const crearCheckCol = (texto, valorCol) => {
-          const wrapChk = document.createElement('div');
-          wrapChk.style.cssText = 'display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: bold; cursor: pointer; user-select: none; margin-right: 6px;';
-          const chk = document.createElement('input');
-          chk.type = 'checkbox';
-          chk.checked = colActual === valorCol;
-          chk.style.cssText = 'width: 16px; height: 16px; accent-color: var(--primary-color, #2196f3); cursor: pointer; pointer-events: none;';
-          wrapChk.addEventListener('click', (e) => {
-            e.stopPropagation();
-            item.col = valorCol;
-            this._guardarLayout();
-            this._renderSettingsBox();
-            this._renderGrid();
-          });
-          wrapChk.append(chk, document.createTextNode(texto));
-          return wrapChk;
-        };
+      if (colsEfectivas > 1) {
+        const btnLeft = document.createElement('button');
+        btnLeft.type = 'button';
+        btnLeft.className = 'pp-cfg-btn';
+        btnLeft.title = isEn ? 'Move column left' : 'Mover columna a la izquierda';
+        btnLeft.textContent = '◀';
+        btnLeft.disabled = colActual <= 1;
+        btnLeft.addEventListener('click', () => {
+          if (colActual <= 1) return;
+          item.col = colActual - 1;
+          this._guardarLayout();
+          this._renderSettingsBox();
+          this._renderGrid();
+        });
 
-        const chkIzq = crearCheckCol(isEn ? 'LEFT' : 'IZQUIERDA', 'izq');
-        const chkDer = crearCheckCol(isEn ? 'RIGHT' : 'DERECHA', 'der');
-        ctrls.append(chkIzq, chkDer);
+        const colBadge = document.createElement('span');
+        colBadge.className = 'pp-col-badge';
+        colBadge.textContent = `Col. ${colActual}`;
+
+        const btnRight = document.createElement('button');
+        btnRight.type = 'button';
+        btnRight.className = 'pp-cfg-btn';
+        btnRight.title = isEn ? 'Move column right' : 'Mover columna a la derecha';
+        btnRight.textContent = '▶';
+        btnRight.disabled = colActual >= colsEfectivas;
+        btnRight.addEventListener('click', () => {
+          if (colActual >= colsEfectivas) return;
+          item.col = colActual + 1;
+          this._guardarLayout();
+          this._renderSettingsBox();
+          this._renderGrid();
+        });
+
+        ctrls.append(btnLeft, colBadge, btnRight);
       }
 
       const btnUp = document.createElement('button');
@@ -4099,17 +4182,20 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
 
   _renderGrid() {
     if (!this._grid || !this._hass) return;
-    const dosCols = window.innerWidth > 860;
+    const colsEfectivas = this._getColsEfectivas();
+    this._grid.style.gridTemplateColumns = `repeat(${colsEfectivas}, minmax(0, 1fr))`;
     this._grid.innerHTML = '';
     this._cards = new Array();
 
-    const colIzq = document.createElement('div');
-    colIzq.className = 'pp-col';
-    const colDer = document.createElement('div');
-    colDer.className = 'pp-col';
+    const colsDom = new Array();
+    for (let i = 0; i < colsEfectivas; i++) {
+      const colDiv = document.createElement('div');
+      colDiv.className = 'pp-col';
+      colsDom.push(colDiv);
+    }
 
     this._layout.forEach((item) => {
-      const colActual = String(item.col || 'izq').toLowerCase();
+      const colIdx = Math.min(colsEfectivas, Math.max(1, this._normalizarCol(item.col))) - 1;
       const tituloCustom = (item.custom_title || '').trim();
       const el = document.createElement('porcentaje-panadero-expander-card');
       el.setConfig({
@@ -4121,15 +4207,10 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
       });
       el.hass = this._hass;
       this._cards.push(el);
-      if (dosCols && colActual === 'der') colDer.appendChild(el);
-      else colIzq.appendChild(el);
+      colsDom[colIdx].appendChild(el);
     });
 
-    if (dosCols) {
-      this._grid.append(colIzq, colDer);
-    } else {
-      this._grid.append(colIzq);
-    }
+    colsDom.forEach((c) => this._grid.appendChild(c));
   }
 }
 
