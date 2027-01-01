@@ -4,16 +4,20 @@ import logging
 import json
 from pathlib import Path
 import voluptuous as vol
-from homeassistant.core import HomeAssistant, ServiceCall, Event, SupportsResponse
+from homeassistant.core import HomeAssistant, ServiceCall, Event, SupportsResponse, callback
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.const import Platform, EVENT_HOMEASSISTANT_STARTED
-from homeassistant.components.http import StaticPathConfig
+from aiohttp import web
+from homeassistant.components.http import StaticPathConfig, HomeAssistantView
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.lovelace.resources import ResourceStorageCollection
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers import category_registry as cr, entity_registry as er
+from homeassistant.components import frontend, panel_custom
 import homeassistant.helpers.config_validation as cv
+from datetime import timedelta
 
 from .button import (
     obtener_tipo_levadura_actual,
@@ -37,13 +41,17 @@ PLATFORMS = [
     Platform.BUTTON,
 ]
 
+
 STORAGE_KEY_FORMULAS = "porcentaje_panadero_formulas"
 STORAGE_KEY_HARINAS = "porcentaje_panadero_harinas"
+STORAGE_KEY_SESION = "porcentaje_panadero_sesion"
 STORAGE_VERSION = 1
+
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Configuración inicial por archivo YAML (mantenida por compatibilidad)."""
     return True
+
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Configura la integración de forma oficial desde la interfaz de Ajustes."""
@@ -58,7 +66,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if data_formulas is None:
         _LOGGER.info("Rellenando catálogo inicial de fórmulas pizzeras.")
         data_formulas = {
-            "baguettes_66%_poolish_(x3_300g)": {
+            "baguettes_con_66%_poolish": {
                 "masa_final_objetivo": 900.0,
                 "harina_1": 100.0,
                 "harina_2": 0.0,
@@ -87,7 +95,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "leche_liquida": 0.0,
                 "huevo": 0.0,
                 "calcular_hidratacion_real": False,
-                "notas": "### POOLISH:\nDisuelve la levadura en el agua, añade la harina y revuelve hasta que esté homogéneo. Tapa el bol con un plástico y déjalo reposar de 12 a 16 horas a unos 21 °C.\n\n### AMASADO:\nIncorpora todos los ingredientes a la cubeta de la amasadora, incluido el Poolish. En una amasadora espiral, amasa en primera velocidad durante 3 minutos para mezclar los ingredientes. Acaba el amasado a segunda velocidad durante 3 o 4 minutos. La masa debería estar flexible y moderadamente blanda. La temperatura ideal de la masa es de 24 °C.\n\n### FERMENTACIÓN EN BLOQUE:\n2 horas.\n\n### PLIEGUES:\nPliega la masa una vez cada hora.\n\n### DIVISIÓN Y FORMADO:\nDivide la masa en piezas de 300 g. Boléalas suavemente con forma redonda y déjalas reposar, con el pliegue hacia arriba, cubiertas con un plástico sobre la mesa un poco enharinada. Cuando la masa se haya relajado lo suficiente (de 10 a 30 minutos, dependiendo de la intensidad del boleado) forma baguettes largas, finas y elegantes. Colócalas en telas de lino plegadas, dejando suficiente espacio entre ellas para que puedan expandirse sin desgarrarse durante la fermentación final. Tapa las piezas con lino y plástico para protegerlas de las corrientes de aire y evitar que se forme una costra en su superficie.\n\n### FERMENTACIÓN FINAL:\nDe 1 hora a 1 hora y media a 24 °C.\n\n### HORNEADO:\nCon vapor normal, a 240 °C durante 26 a 28 minutos.\n"
+                "notas": "### POOLISH:\nDisuelve la levadura en el agua, añade la harina y revuelve hasta que esté homogéneo. Tapa el bol con un plástico y déjalo reposar de 12 a 16 horas a unos 21 °C.\n\n### AMASADO:\nIncorpora todos los ingredientes a la cubeta de la amasadora, incluido el Poolish. En una amasadora espiral, amasa en primera velocidad durante 3 minutos para mezclar los ingredientes. Acaba el amasado a segunda velocidad durante 3 o 4 minutos. La masa debería estar flexible y moderadamente blanda. La temperatura ideal de la masa es de 24 °C.\n\n### FERMENTACIÓN EN BLOQUE:\n2 horas.\n\n### PLIEGUES:\nPliega la masa una vez cada hora.\n\n### DIVISIÓN Y FORMADO:\nDivide la masa en piezas de 300 g. Boléalas suavemente con forma redonda y déjalas reposar, con el pliegue hacia arriba, cubiertas con un plástico sobre la mesa un poco enharinada. Cuando la masa se haya relajado lo suficiente (de 10 a 30 minutos, dependiendo de la intensidad del boleado) forma baguettes largas, finas y elegantes. Colócalas en telas de lino plegadas, dejando suficiente espacio entre ellas para que puedan expandirse sin desgarrarse durante la fermentación final. Tapa las piezas con lino y plástico para protegerlas de las corrientes de aire y evitar que se forme una costra en su superficie.\n\n### FERMENTACIÓN FINAL:\nDe 1 hora a 1 hora y media a 24 °C.\n\n### HORNEADO:\nCon vapor normal, a 240 °C durante 26 a 28 minutos.\n",
+                "modo_piezas": True,
+                "num_piezas": 3,
+                "peso_pieza": 300
             },
             "barra_artesana_h75%": {
                 "masa_final_objetivo": 400.0,
@@ -179,7 +190,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "huevo": 0.0,
                 "calcular_hidratacion_real": False
             },
-            "pan_de_hamburguesa_clasica_(x6_95g)": {
+            "pan_de_hamburguesa_clásica": {
                 "masa_final_objetivo": 570.0,
                 "harina_1": 100.0,
                 "harina_2": 0.0,
@@ -208,9 +219,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "leche_liquida": 0.0,
                 "huevo": 0.0,
                 "calcular_hidratacion_real": False,
-                "notas": "* Sistema directo: amasar, dividir, bolear, fermentar y hornear.\n\n* El agua y la mantequilla, que estén frías.\n\n* Se mezclan todos los ingredientes, menos la mantequilla que se añade a lo último.\n\n* Cuando este todo bien mezclado, añadimos la mantequilla y empezamos amasando hasta que se haya absorbido toda la mantequilla.\n> Pasaras de un engrudo a una masa con un aspecto perfecto.\n\n* Para pintarlos mezclamos 2 pizcas de azúcar, 1 de sal y 50ml de leche (para 6 - 12 piezas).\n\n* Dejar los bollos fermentar hasta que dupliquen su tamaño.\n\n* Horno precaliente 185ºC-190ºC - 12/15 minutos.\n"
+                "notas": "* Sistema directo: amasar, dividir, bolear, fermentar y hornear.\n\n* El agua y la mantequilla, que estén frías.\n\n* Se mezclan todos los ingredientes, menos la mantequilla que se añade a lo último.\n\n* Cuando este todo bien mezclado, añadimos la mantequilla y empezamos amasando hasta que se haya absorbido toda la mantequilla.\n> Pasaras de un engrudo a una masa con un aspecto perfecto.\n\n* Para pintarlos mezclamos 2 pizcas de azúcar, 1 de sal y 50ml de leche (para 6 - 12 piezas).\n\n* Dejar los bollos fermentar hasta que dupliquen su tamaño.\n\n* Horno precaliente 185ºC-190ºC - 12/15 minutos.\n",
+                "modo_piezas": True,
+                "num_piezas": 6,
+                "peso_pieza": 95
             },
-            "pan_de_hamburguesa_con_leche_huevo_(x6_95g)": {
+            "pan_de_hamburguesa_con_leche_y_huevo": {
                 "masa_final_objetivo": 570.0,
                 "harina_1": 100.0,
                 "harina_2": 0.0,
@@ -239,7 +253,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "leche_liquida": 33.4,
                 "huevo": 16.7,
                 "calcular_hidratacion_real": False,
-                "notas": "En un bol ponemos la harina, el agua, la leche, el azúcar, el huevo, la sal, amasamos por 4-5 minutos, añadimos la mantequilla y amasamos por 6-7 minutos más hasta que se suelte del bol.\n\nUntamos un recipiente con aceite de girasol, metemos la masa, tapamos con papel film dejamos reposar 45 minutos a 24°, pasado este tiempo desgasificamos repetimos el proceso pasados 30 minutos esta vez.\n\nPasado este tiempo, desgasificamos, dividimos en porciones de 95g, boleamos y colocamos las porciones en un molde untado con aceite de girasol, pincelamos las porciones también con aceite de girasol.\n\nDejamos reposar 40 minutos a 24°.\n\nMuy suavemente, para que no bajen pincelamos, con huevo batido y una pizca de leche, finalmente añadimos las semillas de sésamo.\n\nPrecalentar el horno 160°, hornear 25 minutos.\n"
+                "notas": "En un bol ponemos la harina, el agua, la leche, el azúcar, el huevo, la sal, amasamos por 4-5 minutos, añadimos la mantequilla y amasamos por 6-7 minutos más hasta que se suelte del bol.\n\nUntamos un recipiente con aceite de girasol, metemos la masa, tapamos con papel film dejamos reposar 45 minutos a 24°, pasado este tiempo desgasificamos repetimos el proceso pasados 30 minutos esta vez.\n\nPasado este tiempo, desgasificamos, dividimos en porciones de 95g, boleamos y colocamos las porciones en un molde untado con aceite de girasol, pincelamos las porciones también con aceite de girasol.\n\nDejamos reposar 40 minutos a 24°.\n\nMuy suavemente, para que no bajen pincelamos, con huevo batido y una pizca de leche, finalmente añadimos las semillas de sésamo.\n\nPrecalentar el horno 160°, hornear 25 minutos.\n",
+                "modo_piezas": True,
+                "num_piezas": 6,
+                "peso_pieza": 95
             },
             "pan_de_molde": {
                 "masa_final_objetivo": 950.0,
@@ -493,11 +510,35 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "entidad_termometro": entry.data.get("entidad_termometro", "manual")
     }
     
+    from . import const
+    store_sesion = Store(hass, STORAGE_VERSION, STORAGE_KEY_SESION)
+    datos_sesion = await store_sesion.async_load() or {}
+
+    const.RECETA_ACTIVA_MEMORIA = datos_sesion.get("receta_activa", "---")
+    const.NOTAS_ACTIVA_MEMORIA = datos_sesion.get("notas_activa", "")
+    establecer_tipo_levadura_actual(datos_sesion.get("tipo_levadura", "seca"))
+    establecer_base_tz_actual(datos_sesion.get("base_tang_zhong", "agua"))
+
     hass.data[DOMAIN]["store_formulas"] = store_formulas
     hass.data[DOMAIN]["store_harinas"] = store_harinas
+    hass.data[DOMAIN]["store_sesion"] = store_sesion
     hass.data[DOMAIN]["formulas"] = data_formulas
     hass.data[DOMAIN]["harinas"] = listado_harinas
     hass.data[DOMAIN]["entry_id"] = entry.entry_id
+
+    hass.data[DOMAIN]["timer_estado"] = datos_sesion.get("timer_estado", {
+        "minutos": 30,
+        "etapa_actual": 1,
+        "total_etapas": 4,
+        "alerta_texto": "",
+        "destino_notify": ""
+    })
+    
+    hass.data[DOMAIN]["piezas_estado"] = datos_sesion.get("piezas_estado", {
+        "modo_piezas": False,
+        "num_piezas": 1,
+        "peso_pieza": 1000
+    })
 
     if not hass.data[DOMAIN].get("static_registered"):
         try:
@@ -511,6 +552,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         except RuntimeError:
             pass
         hass.data[DOMAIN]["static_registered"] = True
+        hass.http.register_view(PorcentajePanaderoPdfView())
 
     if hass.is_running:
         await _async_registrar_recurso_lovelace(hass)
@@ -534,6 +576,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.services.async_register(DOMAIN, "anadir_harina", gestion_anadir_harina_service)
     hass.services.async_register(DOMAIN, "eliminar_harina", gestion_eliminar_harina_service)
     hass.services.async_register(DOMAIN, "guardar_notas", guardar_notas_service)
+    hass.services.async_register(DOMAIN, "preparar_pdf", preparar_pdf_service)
+    hass.services.async_register(DOMAIN, "configurar_timer", configurar_timer_service)
+    hass.services.async_register(DOMAIN, "iniciar_timer", iniciar_timer_service)
+    hass.services.async_register(DOMAIN, "pausar_timer", pausar_timer_service)
+    hass.services.async_register(DOMAIN, "reiniciar_timer", reiniciar_timer_service)
+    hass.services.async_register(DOMAIN, "configurar_piezas", configurar_piezas_service)
     hass.services.async_register(
         DOMAIN,
         "restaurar_formulas_fabrica",
@@ -558,8 +606,42 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    from .timer import async_setup_timer_entity
+    await async_setup_timer_entity(hass)
+    await _async_asignar_categoria_entidades(hass, entry)
+
+    from homeassistant.components import persistent_notification as pn
+
+    @callback
+    def _on_pn_update(update_type: str, notifications: dict) -> None:
+        if update_type == "removed" and "porcentaje_panadero_timer" in notifications:
+            t_st = hass.data.get(DOMAIN, {}).get("timer_estado")
+            if t_st and t_st.get("alerta_texto"):
+                t_st["alerta_texto"] = ""
+                hass.async_create_task(async_guardar_sesion_disco(hass))
+                t_ent = hass.data.get(DOMAIN, {}).get("timer_entity")
+                if t_ent:
+                    t_ent.async_write_ha_state()
+
+    entry.async_on_unload(pn.async_register_callback(hass, _on_pn_update))
+
+    mostrar_panel = entry.options.get(
+        "mostrar_panel_lateral",
+        entry.data.get("mostrar_panel_lateral", True)
+    )
+    if mostrar_panel:
+        await _async_registrar_panel_lateral(hass)
+    else:
+        frontend.async_remove_panel(hass, "porcentaje-panadero")
+
+    entry.async_on_unload(entry.add_update_listener(_async_update_options))
 
     return True
+
+async def _async_update_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Recarga la integración al cambiar las opciones en la interfaz."""
+    await hass.config_entries.async_reload(entry.entry_id)
+
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Descarga de forma limpia las plataformas y los servicios de la integración al recargar."""
@@ -568,18 +650,23 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     
     if unload_ok:
+        frontend.async_remove_panel(hass, "porcentaje-panadero")
         for servicio in [
             "guardar_formula", "confirmar_sobreescritura", "eliminar_formula", 
             "confirmar_eliminacion", "cargar_formula_en_sliders", "alternar_tipo_levadura", 
             "alternar_tang_zhong_base", "balancear_harinas", "anadir_harina", "eliminar_harina",
-            "guardar_notas", "restaurar_formulas_fabrica", "exportar_formula", "importar_formula"
+            "guardar_notas", "restaurar_formulas_fabrica", "exportar_formula", "importar_formula",
+            "configurar_timer", "iniciar_timer", "pausar_timer", "reiniciar_timer", "configurar_piezas",
+            "preparar_pdf"
         ]:
             hass.services.async_remove(DOMAIN, servicio)
             
         if DOMAIN in hass.data:
+            hass.data[DOMAIN].pop("timer_entity", None)
             hass.data[DOMAIN].pop(entry.entry_id, None)
 
     return unload_ok
+
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Elimina el recurso JS de Lovelace cuando el usuario borra la integración."""
@@ -596,7 +683,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
                 if r.get("url", "").startswith(url_base):
                     _LOGGER.info("Eliminando recurso Lovelace al desinstalar: %s", r.get("url"))
                     await resources.async_delete_item(r["id"])
-                    
+   
+   
 async def _async_registrar_recurso_lovelace(hass: HomeAssistant) -> None:
     """Registra o actualiza automáticamente la tarjeta JS en los recursos de Lovelace."""
     manifest_path = Path(__file__).parent / "manifest.json"
@@ -604,9 +692,9 @@ async def _async_registrar_recurso_lovelace(hass: HomeAssistant) -> None:
         manifest_data = await hass.async_add_executor_job(
             lambda: json.loads(manifest_path.read_text(encoding="utf-8"))
         )
-        version = manifest_data.get("version", "5.0.1")
+        version = manifest_data.get("version", "6.0.0")
     except Exception:
-        version = "5.0.1"
+        version = "6.0.0"
 
     url_base = "/porcentaje_panadero_ui/porcentaje-panadero-card.js"
     url_versionada = f"{url_base}?v={version}"
@@ -633,7 +721,6 @@ async def _async_registrar_recurso_lovelace(hass: HomeAssistant) -> None:
                 )
             return
 
-    # Fallback para usuarios que gestionan Lovelace mediante archivos YAML
     add_extra_js_url(hass, url_versionada)
 
 # ==========================================
@@ -706,6 +793,7 @@ def buscar_estado_entidad(hass, nombre_base, default_val=0.0):
             return state.state
 
     return default_val
+
 
 async def forzar_inyeccion_slider(hass, nombre_base, valor):
     """Busca el ID real nativo activo del slider e inyecta el valor de forma asíncrona."""
@@ -795,6 +883,7 @@ async def forzar_inyeccion_slider(hass, nombre_base, valor):
 
     return False
 
+
 def obtener_datos_interfaz(hass):
     """Captura los estados actuales leyendo los dominios nativos de forma blindada."""
     from . import const
@@ -844,8 +933,29 @@ def obtener_datos_interfaz(hass):
         "leche_liquida": float(buscar_estado_entidad(hass, "leche", 0.0)),
         "huevo": float(buscar_estado_entidad(hass, "huevo", 0.0)),
         "calcular_hidratacion_real": hass.states.is_state("switch.calcular_hidratacion_real", "on"),
-        "notas": const.NOTAS_ACTIVA_MEMORIA
+        "notas": const.NOTAS_ACTIVA_MEMORIA,
+        "modo_piezas": bool(hass.data.get(DOMAIN, {}).get("piezas_estado", {}).get("modo_piezas", False)),
+        "num_piezas": int(hass.data.get(DOMAIN, {}).get("piezas_estado", {}).get("num_piezas", 1)),
+        "peso_pieza": int(hass.data.get(DOMAIN, {}).get("piezas_estado", {}).get("peso_pieza", 1000)),
     }
+
+
+async def async_guardar_sesion_disco(hass: HomeAssistant) -> None:
+    """Guarda en disco la receta activa, notas y estados de sesión para sobrevivir a reinicios."""
+    from . import const
+    if DOMAIN not in hass.data or "store_sesion" not in hass.data[DOMAIN]:
+        return
+    store_sesion = hass.data[DOMAIN]["store_sesion"]
+    payload = {
+        "receta_activa": const.RECETA_ACTIVA_MEMORIA,
+        "notas_activa": const.NOTAS_ACTIVA_MEMORIA,
+        "tipo_levadura": obtener_tipo_levadura_actual(),
+        "base_tang_zhong": obtener_base_tz_actual(),
+        "timer_estado": hass.data[DOMAIN].get("timer_estado", {}),
+        "piezas_estado": hass.data[DOMAIN].get("piezas_estado", {}),
+    }
+    
+    await store_sesion.async_save(payload)
 
 # ==========================================
 #         SERVICIOS DE GESTIÓN DE FÓRMULAS
@@ -902,6 +1012,9 @@ async def guardar_formula_service(call: ServiceCall):
             "entity_id": "select.formula_de_receta",
             "option": const.RECETA_ACTIVA_MEMORIA
         })
+        
+    await async_guardar_sesion_disco(hass)
+
 
 async def confirmar_sobreescritura_service(call: ServiceCall):
     """Servicio definitivo que se ejecuta tras la confirmación de sobreescritura."""
@@ -947,6 +1060,9 @@ async def confirmar_sobreescritura_service(call: ServiceCall):
             "option": const.RECETA_ACTIVA_MEMORIA
         })
 
+    await async_guardar_sesion_disco(hass)
+
+
 async def eliminar_formula_service(call: ServiceCall):
     """Usa la memoria de Python para saber que receta borrar disparando la confirmacion."""
     from . import const
@@ -958,6 +1074,7 @@ async def eliminar_formula_service(call: ServiceCall):
     nombre_id = nombre_raw.strip().replace(" ", "_").lower()
     _LOGGER.info("Solicitando confirmacion de borrado para la receta activa: %s", nombre_id)
     call.hass.bus.fire("porcentaje_panadero_alerta_eliminar", {"nombre": str(nombre_raw)})
+
 
 async def confirmar_eliminacion_service(call: ServiceCall):
     """Servicio definitivo que destruye del Store la fórmula tras validarse el borrado."""
@@ -983,6 +1100,9 @@ async def confirmar_eliminacion_service(call: ServiceCall):
     
     if hass.states.get("select.formula_de_receta") is not None:
         await hass.services.async_call("select", "select_option", {"entity_id": "select.formula_de_receta", "option": "---"})
+    
+    await async_guardar_sesion_disco(hass)
+
 
 async def guardar_notas_service(call: ServiceCall):
     """Guarda las notas de elaboración en memoria y en el Store si hay receta activa."""
@@ -1003,6 +1123,136 @@ async def guardar_notas_service(call: ServiceCall):
             _LOGGER.info("Notas guardadas en Store para la receta '%s'.", nombre_id)
 
     hass.bus.fire("porcentaje_panadero_notas_actualizadas", {})
+    
+    await async_guardar_sesion_disco(hass)
+
+
+async def preparar_pdf_service(call: ServiceCall):
+    import base64
+    hass = call.hass
+    filename = Path(str(call.data.get("filename", "receta_panadera.pdf"))).name
+    b64_data = str(call.data.get("data_b64", ""))
+    if not filename.endswith(".pdf"):
+        filename += ".pdf"
+    pdf_cache = hass.data[DOMAIN].setdefault("pdf_cache", {})
+    if len(pdf_cache) > 10:
+        pdf_cache.clear()
+    pdf_cache[filename] = base64.b64decode(b64_data)
+
+# ================================================
+#   CRONÓMETRO NATIVO (timer.porcentaje_panadero)
+# ================================================
+
+def _actualizar_estado_timer_nativo(hass: HomeAssistant) -> None:
+    t_ent = hass.data.get(DOMAIN, {}).get("timer_entity")
+    if t_ent:
+        t_ent.async_write_ha_state()
+
+
+async def configurar_timer_service(call: ServiceCall):
+    hass = call.hass
+    t_state = hass.data[DOMAIN]["timer_estado"]
+    t_ent = hass.data[DOMAIN].get("timer_entity")
+
+    if call.data.get("limpiar_alerta"):
+        t_state["alerta_texto"] = ""
+        await hass.services.async_call("persistent_notification", "dismiss", {
+            "notification_id": "porcentaje_panadero_timer"
+        })
+        await async_guardar_sesion_disco(hass)
+        _actualizar_estado_timer_nativo(hass)
+        return
+
+    if "destino_notify" in call.data:
+        t_state["destino_notify"] = str(call.data["destino_notify"]).strip()
+        await async_guardar_sesion_disco(hass)
+        _actualizar_estado_timer_nativo(hass)
+        if "minutos" not in call.data and "total_etapas" not in call.data:
+            return
+
+    if t_ent and t_ent.state == "active":
+        return
+
+    if "minutos" in call.data:
+        mins = max(1, min(240, int(call.data["minutos"])))
+        t_state["minutos"] = mins
+        t_state["etapa_actual"] = 1
+        if t_ent:
+            t_ent.async_cancel()
+            t_ent._config["duration"] = timedelta(minutes=mins)
+            t_ent._duration = timedelta(minutes=mins)
+
+    if "total_etapas" in call.data:
+        t_state["total_etapas"] = max(1, min(12, int(call.data["total_etapas"])))
+        t_state["etapa_actual"] = 1
+
+    t_state["alerta_texto"] = ""
+    await async_guardar_sesion_disco(hass)
+    _actualizar_estado_timer_nativo(hass)
+
+
+async def iniciar_timer_service(call: ServiceCall):
+    hass = call.hass
+    t_state = hass.data[DOMAIN]["timer_estado"]
+    t_ent = hass.data[DOMAIN].get("timer_entity")
+    if not t_ent or t_ent.state == "active":
+        return
+
+    t_state["alerta_texto"] = ""
+    await hass.services.async_call("persistent_notification", "dismiss", {
+        "notification_id": "porcentaje_panadero_timer"
+    })
+
+    if t_ent.state == "paused":
+        t_ent.async_start()
+    else:
+        mins = int(t_state.get("minutos", 30))
+        t_ent.async_start(timedelta(minutes=mins))
+
+    await async_guardar_sesion_disco(hass)
+    _actualizar_estado_timer_nativo(hass)
+
+
+async def pausar_timer_service(call: ServiceCall):
+    hass = call.hass
+    t_ent = hass.data[DOMAIN].get("timer_entity")
+    if not t_ent or t_ent.state != "active":
+        return
+    t_ent.async_pause()
+    await async_guardar_sesion_disco(hass)
+    _actualizar_estado_timer_nativo(hass)
+
+
+async def reiniciar_timer_service(call: ServiceCall):
+    hass = call.hass
+    t_state = hass.data[DOMAIN]["timer_estado"]
+    t_ent = hass.data[DOMAIN].get("timer_entity")
+    mins = int(t_state.get("minutos", 30))
+    t_state["etapa_actual"] = 1
+    t_state["alerta_texto"] = ""
+    await hass.services.async_call("persistent_notification", "dismiss", {
+        "notification_id": "porcentaje_panadero_timer"
+    })
+    if t_ent:
+        t_ent.async_cancel()
+        t_ent._config["duration"] = timedelta(minutes=mins)
+        t_ent._duration = timedelta(minutes=mins)
+    await async_guardar_sesion_disco(hass)
+    _actualizar_estado_timer_nativo(hass)
+
+
+async def configurar_piezas_service(call: ServiceCall):
+    hass = call.hass
+    p_state = hass.data[DOMAIN].setdefault("piezas_estado", {"modo_piezas": False, "num_piezas": 1, "peso_pieza": 1000})
+    if "modo_piezas" in call.data:
+        p_state["modo_piezas"] = bool(call.data["modo_piezas"])
+    if "num_piezas" in call.data:
+        p_state["num_piezas"] = max(1, int(call.data["num_piezas"]))
+    if "peso_pieza" in call.data:
+        p_state["peso_pieza"] = max(1, int(round(float(call.data["peso_pieza"]))))
+    await async_guardar_sesion_disco(hass)
+    hass.bus.fire("porcentaje_panadero_notas_actualizadas", {})
+
 
 async def cargar_formula_en_sliders_service(call: ServiceCall):
     """Mueve los controles de la pantalla al seleccionar una receta adaptando IDs (Sin bloqueos de disco)."""
@@ -1048,7 +1298,7 @@ async def cargar_formula_en_sliders_service(call: ServiceCall):
             await inyectar_harina_segura("select.harina_secundaria_3", "harina_3_nombre", "HARINA 3")
 
             for key, val in receta.items():
-                if key in ["tipo_levadura", "base_tang_zhong", "harina_1_nombre", "harina_2_nombre", "harina_3_nombre", "notas"]:
+                if key in ["tipo_levadura", "base_tang_zhong", "harina_1_nombre", "harina_2_nombre", "harina_3_nombre", "notas", "modo_piezas", "num_piezas", "peso_pieza"]:
                     continue
                 
                 if isinstance(val, str):
@@ -1072,11 +1322,18 @@ async def cargar_formula_en_sliders_service(call: ServiceCall):
             const.RECETA_ACTIVA_MEMORIA = nombre_id.replace("_", " ").title()
             const.NOTAS_ACTIVA_MEMORIA = receta.get("notas", "")
             hass.bus.fire("porcentaje_panadero_notas_actualizadas", {})
+
+            hass.data[DOMAIN]["piezas_estado"] = {
+                "modo_piezas": bool(receta.get("modo_piezas", False)),
+                "num_piezas": int(receta.get("num_piezas", 1)),
+                "peso_pieza": int(receta.get("peso_pieza", 1000)),
+            }
+
             const.CARGANDO_RECETA_BLOQUEO = False
 
             await asyncio.sleep(0.3)
-            
             await hass.services.async_call(DOMAIN, "balancear_harinas", {"harina_origen": 1})
+            await async_guardar_sesion_disco(hass)
  
  
 async def alternar_tipo_levadura_service(call: ServiceCall):
@@ -1105,6 +1362,7 @@ async def alternar_tipo_levadura_service(call: ServiceCall):
         for entidad in componente_button.entities:
             if entidad.entity_id == ID_BOTON_LEVADURA:
                 entidad.async_write_ha_state()
+    await async_guardar_sesion_disco(call.hass)
 
 
 async def alternar_tang_zhong_base_service(call: ServiceCall):
@@ -1121,6 +1379,7 @@ async def alternar_tang_zhong_base_service(call: ServiceCall):
                 entidad.async_write_ha_state()
 
     await call.hass.services.async_call(DOMAIN, "balancear_harinas", {"harina_origen": 1})
+    await async_guardar_sesion_disco(call.hass)
 
 
 async def balancear_harinas_service(call: ServiceCall):
@@ -1303,6 +1562,9 @@ CLAVES_FORMULA_PERMITIDAS = {
     "huevo": float,
     "calcular_hidratacion_real": bool,
     "notas": str,
+    "modo_piezas": bool,
+    "num_piezas": int,
+    "peso_pieza": int,
 }
 
 
@@ -1316,6 +1578,8 @@ async def restaurar_formulas_fabrica_service(call: ServiceCall):
 
     const.RECETA_ACTIVA_MEMORIA = "---"
     const.NOTAS_ACTIVA_MEMORIA = ""
+    await async_guardar_sesion_disco(hass)
+    
     _LOGGER.info("Catálogo de fórmulas eliminado. Recargando integración para restaurar valores de fábrica.")
 
     entry_id = hass.data[DOMAIN].get("entry_id")
@@ -1376,6 +1640,8 @@ def _sanitizar_datos_formula(datos_raw: dict) -> dict:
                 datos_limpios[clave] = float(val)
             elif tipo_esperado is bool:
                 datos_limpios[clave] = bool(val)
+            elif tipo_esperado is int:
+                datos_limpios[clave] = int(float(val))
             elif tipo_esperado is str:
                 datos_limpios[clave] = str(val)
         except (ValueError, TypeError):
@@ -1470,3 +1736,96 @@ async def importar_formula_service(call: ServiceCall):
             "entity_id": "select.formula_de_receta",
             "option": nombre_final
         })
+        
+    await async_guardar_sesion_disco(hass)
+    
+# =============================
+#   CATEGORÍA Y PANEL LATERAL
+# =============================
+
+async def _async_asignar_categoria_entidades(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Crea la categoría traducida y agrupa en ella todos los helpers de la integración."""
+    try:
+        cat_reg = cr.async_get(hass)
+        ent_reg = er.async_get(hass)
+
+        is_en = str(hass.config.language or "es").lower().startswith("en")
+        nombre_categoria = "Baker's Percentage" if is_en else "Porcentaje Panadero"
+        categoria_id = None
+
+        for cat in cat_reg.async_list_categories(scope="entity"):
+            if cat.name.lower() in ["porcentaje panadero", "baker's percentage", "bakery percentage"]:
+                categoria_id = cat.category_id
+                if cat.name != nombre_categoria:
+                    cat_reg.async_update(categoria_id, scope="entity", name=nombre_categoria)
+                break
+
+        if categoria_id is None:
+            nueva_cat = cat_reg.async_create(
+                name=nombre_categoria,
+                scope="entity",
+                icon="mdi:baguette",
+            )
+            categoria_id = nueva_cat.category_id
+
+        entidades_integracion = er.async_entries_for_config_entry(ent_reg, entry.entry_id)
+        for entidad in entidades_integracion:
+            if entidad.categories.get("entity") != categoria_id:
+                ent_reg.async_update_entity(
+                    entidad.entity_id,
+                    categories={**entidad.categories, "entity": categoria_id},
+                )
+    except Exception as ex:
+        _LOGGER.warning("No se pudo asignar automáticamente la categoría de entidades: %s", ex)
+
+async def _async_registrar_panel_lateral(hass: HomeAssistant) -> None:
+    """Registra el dashboard automático de Porcentaje Panadero en la barra lateral de Home Assistant."""
+    manifest_path = Path(__file__).parent / "manifest.json"
+    try:
+        manifest_data = await hass.async_add_executor_job(
+            lambda: json.loads(manifest_path.read_text(encoding="utf-8"))
+        )
+        version = manifest_data.get("version", "6.0.0")
+    except Exception:
+        version = "6.0.0"
+
+    url_js = f"/porcentaje_panadero_ui/porcentaje-panadero-card.js?v={version}"
+    is_en = str(hass.config.language or "es").lower().startswith("en")
+    titulo_panel = "Baker's Percentage" if is_en else "Porcentaje Panadero"
+
+    try:
+        await panel_custom.async_register_panel(
+            hass=hass,
+            webcomponent_name="porcentaje-panadero-dashboard-panel",
+            frontend_url_path="porcentaje-panadero",
+            module_url=url_js,
+            sidebar_title=titulo_panel,
+            sidebar_icon="mdi:baguette",
+            require_admin=False,
+        )
+    except ValueError:
+        pass
+
+class PorcentajePanaderoPdfView(HomeAssistantView):
+    """Sirve el PDF generado con Content-Disposition y nombre real de archivo para WebView móvil."""
+
+    url = "/api/porcentaje_panadero/pdf/{filename}"
+    name = "api:porcentaje_panadero:pdf"
+    requires_auth = False
+
+    async def get(self, request: web.Request, filename: str) -> web.Response:
+        hass = request.app["hass"]
+        pdf_cache = hass.data.get(DOMAIN, {}).get("pdf_cache", {})
+        pdf_bytes = pdf_cache.get(filename)
+        if not pdf_bytes:
+            return web.Response(status=404, text="PDF expirado o no encontrado")
+
+        safe_name = Path(filename).name
+        return web.Response(
+            body=pdf_bytes,
+            content_type="application/pdf",
+            headers={
+                "Content-Disposition": f'attachment; filename="{safe_name}"',
+                "Cache-Control": "no-store",
+            },
+        )

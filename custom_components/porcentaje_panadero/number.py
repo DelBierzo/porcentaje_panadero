@@ -1,5 +1,6 @@
 import logging
 from homeassistant.components.number import NumberEntity, NumberMode
+from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from .const import DOMAIN
@@ -10,7 +11,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     config_app = hass.data[DOMAIN][entry.entry_id]
 
     config_numbers = [
-        ("masa_final_objetivo", 1000.0, 100.0, 10000.0, 10.0, "g", "mdi:scale-balance"),
+        ("masa_final_objetivo", 1000.0, 100.0, 50000.0, 10.0, "g", "mdi:scale-balance"),
         ("harina_1", 100.0, 0.0, 100.0, 1.0, "%", "mdi:grain"),
         ("harina_2", 0.0, 0.0, 100.0, 1.0, "%", "mdi:grain"),
         ("harina_3", 0.0, 0.0, 100.0, 1.0, "%", "mdi:grain"),
@@ -39,7 +40,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     sliders = [PanNumberSlider(c, d, mi, ma, p, u, i) for c, d, mi, ma, p, u, i in config_numbers]
     async_add_entities(sliders, True)
 
-class PanNumberSlider(NumberEntity):
+class PanNumberSlider(NumberEntity, RestoreEntity):
     def __init__(self, clave: str, defecto: float, minimo: float, maximo: float, paso: float, unidad: str, icono: str):
         self._clave = clave
         self.entity_id = f"number.{clave}"
@@ -49,6 +50,15 @@ class PanNumberSlider(NumberEntity):
         self._step = paso
         self._unit = unidad
         self._icon = icono
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last_state = await self.async_get_last_state()
+        if last_state and last_state.state not in ["unavailable", "unknown", ""]:
+            try:
+                self._state = round(float(last_state.state), 2)
+            except (ValueError, TypeError):
+                pass
 
     @property
     def has_entity_name(self) -> bool: return True

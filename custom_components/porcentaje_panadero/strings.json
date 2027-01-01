@@ -7,7 +7,8 @@
         "description": "Do you want to install the bakery calculator on your server? If you have a physical temperature sensor in your kitchen, you can optionally add it below. This will allow you to control fermentation by dynamically selecting between that sensor or a manual static temperature. By default, manual control will be used.",
         "data": {
           "usar_sensor_fisico": "I have a physical temperature sensor in my kitchen/bakery",
-          "entidad_termometro": "Select the physical temperature sensor"
+          "entidad_termometro": "Select the physical temperature sensor",
+          "mostrar_panel_lateral": "Add dashboard to the Home Assistant sidebar"
         }
       }
     },
@@ -16,6 +17,17 @@
     },
     "abort": {
       "already_configured": "The bakery calculator is already configured on your system."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Domotic Bakery Options",
+        "description": "Configure how you want to display the Baker's Percentage cards.",
+        "data": {
+          "mostrar_panel_lateral": "Show dashboard in the sidebar (disable if you prefer adding cards individually)"
+        }
+      }
     }
   },
   "entity": {
@@ -46,6 +58,11 @@
     "switch": {
       "habilitar_ingredientes_extras": { "name": "Enable Extra Ingredients" },
       "calcular_hidratacion_real": { "name": "Calculate Real Hydration" }
+    },
+    "timer": {
+      "porcentaje_panadero": {
+        "name": "Timer"
+      }
     },
     "text": {
       "nombre_nueva_formula": { "name": "Name to Save" }

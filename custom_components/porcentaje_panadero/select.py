@@ -179,8 +179,14 @@ class PanSelectMenu(SelectEntity):
 
         if self._clave == "formula_de_receta":
             await self.async_recargar_recetas()
+            from . import const
+            if const.RECETA_ACTIVA_MEMORIA and const.RECETA_ACTIVA_MEMORIA != "---":
+                if const.RECETA_ACTIVA_MEMORIA not in self._options:
+                    self._options.append(const.RECETA_ACTIVA_MEMORIA)
+                self._current_option = const.RECETA_ACTIVA_MEMORIA
+                self.async_write_ha_state()
 
-        if self._clave in ["selector_harina_1", "selector_harina_2", "selector_harina_3", "retirar_harina_del_inventario"]:
+        if self._clave in ["selector_harina_1", "selector_harina_2", "selector_harina_3", "retirar_harina_del_inventario"]: 
             lista_json = list(self.hass.data[DOMAIN].get("harinas", []))
             
             if self._clave in ["selector_harina_1", "selector_harina_2", "selector_harina_3"]:
