@@ -540,6 +540,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "peso_pieza": 1000
     })
 
+    hass.data[DOMAIN]["panel_layout"] = datos_sesion.get("panel_layout", None)
+
     if not hass.data[DOMAIN].get("static_registered"):
         try:
             await hass.http.async_register_static_paths([
@@ -582,6 +584,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.services.async_register(DOMAIN, "pausar_timer", pausar_timer_service)
     hass.services.async_register(DOMAIN, "reiniciar_timer", reiniciar_timer_service)
     hass.services.async_register(DOMAIN, "configurar_piezas", configurar_piezas_service)
+    hass.services.async_register(DOMAIN, "guardar_panel_layout", guardar_panel_layout_service)
     hass.services.async_register(
         DOMAIN,
         "restaurar_formulas_fabrica",
@@ -657,7 +660,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "alternar_tang_zhong_base", "balancear_harinas", "anadir_harina", "eliminar_harina",
             "guardar_notas", "restaurar_formulas_fabrica", "exportar_formula", "importar_formula",
             "configurar_timer", "iniciar_timer", "pausar_timer", "reiniciar_timer", "configurar_piezas",
-            "preparar_pdf"
+            "preparar_pdf", "guardar_panel_layout"
         ]:
             hass.services.async_remove(DOMAIN, servicio)
             
@@ -692,9 +695,9 @@ async def _async_registrar_recurso_lovelace(hass: HomeAssistant) -> None:
         manifest_data = await hass.async_add_executor_job(
             lambda: json.loads(manifest_path.read_text(encoding="utf-8"))
         )
-        version = manifest_data.get("version", "6.0.1")
+        version = manifest_data.get("version", "6.0.2")
     except Exception:
-        version = "6.0.1"
+        version = "6.0.2"
 
     url_base = "/porcentaje_panadero_ui/porcentaje-panadero-card.js"
     url_versionada = f"{url_base}?v={version}"
@@ -953,6 +956,7 @@ async def async_guardar_sesion_disco(hass: HomeAssistant) -> None:
         "base_tang_zhong": obtener_base_tz_actual(),
         "timer_estado": hass.data[DOMAIN].get("timer_estado", {}),
         "piezas_estado": hass.data[DOMAIN].get("piezas_estado", {}),
+        "panel_layout": hass.data[DOMAIN].get("panel_layout"),
     }
     
     await store_sesion.async_save(payload)
@@ -1252,6 +1256,19 @@ async def configurar_piezas_service(call: ServiceCall):
         p_state["peso_pieza"] = max(1, int(round(float(call.data["peso_pieza"]))))
     await async_guardar_sesion_disco(hass)
     hass.bus.fire("porcentaje_panadero_notas_actualizadas", {})
+
+
+async def guardar_panel_layout_service(call: ServiceCall):
+    hass = call.hass
+    layout = call.data.get("layout")
+    num_cols = call.data.get("num_cols")
+    if isinstance(layout, list):
+        hass.data[DOMAIN]["panel_layout"] = {
+            "layout": layout,
+            "num_cols": int(num_cols) if num_cols is not None else 2,
+        }
+        await async_guardar_sesion_disco(hass)
+        hass.bus.fire("porcentaje_panadero_notas_actualizadas", {})
 
 
 async def cargar_formula_en_sliders_service(call: ServiceCall):
@@ -1785,9 +1802,9 @@ async def _async_registrar_panel_lateral(hass: HomeAssistant) -> None:
         manifest_data = await hass.async_add_executor_job(
             lambda: json.loads(manifest_path.read_text(encoding="utf-8"))
         )
-        version = manifest_data.get("version", "6.0.1")
+        version = manifest_data.get("version", "6.0.2")
     except Exception:
-        version = "6.0.1"
+        version = "6.0.2"
 
     url_js = f"/porcentaje_panadero_ui/porcentaje-panadero-card.js?v={version}"
     is_en = str(hass.config.language or "es").lower().startswith("en")

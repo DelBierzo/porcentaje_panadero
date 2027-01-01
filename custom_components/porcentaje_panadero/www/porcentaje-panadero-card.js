@@ -3822,6 +3822,8 @@ if (!window.customCards.some((c) => c.type === 'porcentaje-panadero-expander-car
   });
 }
 
+
+
 // PorcentajePanaderoDashboardPanel # v6.0.0 (01.01.2027)
 
 const PP_PANEL_DEFAULT_LAYOUT = new Array(
@@ -3885,6 +3887,12 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
     try {
       localStorage.setItem('pp_dashboard_layout_v1', JSON.stringify(this._layout));
     } catch (e) {}
+    if (this._hass) {
+      this._hass.callService('porcentaje_panadero', 'guardar_panel_layout', {
+        layout: this._layout,
+        num_cols: this._numCols
+      });
+    }
   }
 
   _getColsEfectivas() {
@@ -3896,6 +3904,31 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    const srvLayoutObj = hass?.states['sensor.receta_en_el_obrador']?.attributes?.panel_layout;
+    if (srvLayoutObj && Array.isArray(srvLayoutObj.layout) && srvLayoutObj.layout.length === PP_PANEL_DEFAULT_LAYOUT.length) {
+      const claveSrv = JSON.stringify(srvLayoutObj);
+      if (this._ultimaClaveSrvLayout !== claveSrv) {
+        this._ultimaClaveSrvLayout = claveSrv;
+        this._layout = srvLayoutObj.layout.map((item) => ({
+          ...item,
+          col: this._normalizarCol(item.col)
+        }));
+        const nColsSrv = parseInt(srvLayoutObj.num_cols, 10);
+        if (nColsSrv >= 1 && nColsSrv <= 3) {
+          this._numCols = nColsSrv;
+          this._guardarNumCols();
+        }
+        try { localStorage.setItem('pp_dashboard_layout_v1', JSON.stringify(this._layout)); } catch (e) {}
+        if (this._initialized) {
+          this._colsActualesVista = this._getColsEfectivas();
+          this._renderSettingsBox();
+          this._renderGrid();
+        }
+      }
+    } else if (!this._subidoInicialSrv && hass?.states['sensor.receta_en_el_obrador']) {
+      this._subidoInicialSrv = true;
+      this._guardarLayout();
+    }
     if (!this._initialized) {
       this._initPanel();
     }
@@ -4011,7 +4044,7 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
     const head = document.createElement('div');
     head.className = 'pp-cfg-head';
     const headTitle = document.createElement('span');
-    headTitle.textContent = isEn ? 'CUSTOMIZE CARDS (NAME, POSITION & STATE)' : 'PERSONALIZAR TARJETAS (NOMBRE, POSICIÓN Y ESTADO)';
+    headTitle.textContent = isEn ? 'CUSTOMIZE' : 'PERSONALIZAR';
 
     const headActions = document.createElement('div');
     headActions.className = 'pp-cfg-head-actions';
@@ -4032,6 +4065,7 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
         bCol.addEventListener('click', () => {
           this._numCols = n;
           this._guardarNumCols();
+          this._guardarLayout();
           this._colsActualesVista = this._getColsEfectivas();
           this._renderSettingsBox();
           this._renderGrid();
