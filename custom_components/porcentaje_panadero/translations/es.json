@@ -7,7 +7,8 @@
         "description": "¿Deseas instalar la calculadora panadera en tu servidor? Si dispones de un sensor de temperatura físico en tu cocina, podrás añadirlo opcionalmente a continuación. Esto te permitirá controlar la fermentación seleccionando dinámicamente entre dicho sensor o una temperatura estática manual (ideal para simular una temperatura de fermentación constante). Por defecto, se utilizará el control manual.",
         "data": {
           "usar_sensor_fisico": "Tengo un sensor de temperatura físico en mi cocina/obrador",
-          "entidad_termometro": "Selecciona el sensor de temperatura físico"
+          "entidad_termometro": "Selecciona el sensor de temperatura físico",
+          "mostrar_panel_lateral": "Añadir panel en la barra lateral de Home Assistant"
         }
       }
     },
@@ -16,6 +17,17 @@
     },
     "abort": {
       "already_configured": "La calculadora panadera ya se encuentra configurada en tu sistema."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones del Obrador Domótico",
+        "description": "Configura cómo quieres visualizar las tarjetas de Porcentaje Panadero.",
+        "data": {
+          "mostrar_panel_lateral": "Mostrar panel en la barra lateral (desactiva si prefieres añadir las tarjetas individualmente)"
+        }
+      }
     }
   },
   "entity": {
@@ -76,6 +88,11 @@
       "temperatura_prefermento": { "name": "Temp. Prefermento" },
       "temperatura_friccion_amasadora": { "name": "Temp. Fricción Amasadora" },
       "tang_zhong": { "name": "Tang-Zhong" }
+    },
+    "timer": {
+      "porcentaje_panadero": {
+        "name": "Temporizador"
+      }
     },
     "sensor": {
       "harina_total": { "name": "Harina Total" },

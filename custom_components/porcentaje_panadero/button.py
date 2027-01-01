@@ -142,7 +142,13 @@ class PanResetButton(ButtonEntity):
         if self.boton_tz:
             self.boton_tz.async_write_ha_state()
 
+        if DOMAIN in self.hass.data:
+            self.hass.data[DOMAIN]["piezas_estado"] = {"modo_piezas": False, "num_piezas": 1, "peso_pieza": 1000}
+
         self.hass.bus.fire("porcentaje_panadero_notas_actualizadas", {})
+
+        from . import async_guardar_sesion_disco
+        await async_guardar_sesion_disco(self.hass)
 
 class PanSaveButton(ButtonEntity):
     """Botón nativo para guardar la receta activa."""
@@ -242,10 +248,14 @@ class PanToggleYeastButton(ButtonEntity):
 
         if self.hass.states.get("number.levadura") is not None:
             await self.hass.services.async_call("number", "set_value", {"entity_id": "number.levadura", "value": nuevo_pct})
+        
         if pct_leva_pref > 0 and self.hass.states.get("number.levadura_prefermento") is not None:
             await self.hass.services.async_call("number", "set_value", {"entity_id": "number.levadura_prefermento", "value": nuevo_pct_pref})
 
         self.async_write_ha_state()
+
+        from . import async_guardar_sesion_disco
+        await async_guardar_sesion_disco(self.hass)
 
     async def async_added_to_hass(self) -> None:
         self.async_write_ha_state()
@@ -288,6 +298,9 @@ class PanToggleTangZhongButton(ButtonEntity):
         _BASE_TANG_ZHONG_MEMORIA = "leche" if _BASE_TANG_ZHONG_MEMORIA == "agua" else "agua"
         self.async_write_ha_state()
         await self.hass.services.async_call(DOMAIN, "balancear_harinas", {"harina_origen": 1})
+
+        from . import async_guardar_sesion_disco
+        await async_guardar_sesion_disco(self.hass)
 
     async def async_added_to_hass(self) -> None:
         self.async_write_ha_state()

@@ -2,7 +2,7 @@
   "app": "porcentaje_panadero",
   "tipo": "formula_unica",
   "version": 1,
-  "nombre": "pan de hamburguesa clasica (x6 95g)",
+  "nombre": "Pan De Hamburguesa Clásica",
   "datos": {
     "masa_final_objetivo": 570,
     "harina_1": 100,
@@ -32,6 +32,9 @@
     "leche_liquida": 0,
     "huevo": 0,
     "calcular_hidratacion_real": false,
-    "notas": "* Sistema directo: amasar, dividir, bolear, fermentar y hornear.\n\n* El agua y la mantequilla, que estén frías.\n\n* Se mezclan todos los ingredientes, menos la mantequilla que se añade a lo último.\n\n* Cuando este todo bien mezclado, añadimos la mantequilla y empezamos amasando hasta que se haya absorbido toda la mantequilla.\n> Pasaras de un engrudo a una masa con un aspecto perfecto.\n\n* Para pintarlos mezclamos 2 pizcas de azúcar, 1 de sal y 50ml de leche (para 6 - 12 piezas).\n\n* Dejar los bollos fermentar hasta que dupliquen su tamaño.\n\n* Horno precaliente 185ºC-190ºC - 12/15 minutos.\n"
+    "notas": "* Sistema directo: amasar, dividir, bolear, fermentar y hornear.\n\n* El agua y la mantequilla, que estén frías.\n\n* Se mezclan todos los ingredientes, menos la mantequilla que se añade a lo último.\n\n* Cuando este todo bien mezclado, añadimos la mantequilla y empezamos amasando hasta que se haya absorbido toda la mantequilla.\n> Pasaras de un engrudo a una masa con un aspecto perfecto.\n\n* Para pintarlos mezclamos 2 pizcas de azúcar, 1 de sal y 50ml de leche (para 6 - 12 piezas).\n\n* Dejar los bollos fermentar hasta que dupliquen su tamaño.\n\n* Horno precaliente 185ºC-190ºC - 12/15 minutos.\n",
+    "modo_piezas": true,
+    "num_piezas": 6,
+    "peso_pieza": 95
   }
 }

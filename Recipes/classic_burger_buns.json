@@ -2,7 +2,7 @@
   "app": "porcentaje_panadero",
   "tipo": "formula_unica",
   "version": 1,
-  "nombre": "classic burger buns (x6 95g)",
+  "nombre": "Classic Burger Buns",
   "datos": {
     "masa_final_objetivo": 570,
     "harina_1": 100,
@@ -32,7 +32,9 @@
     "leche_liquida": 0,
     "huevo": 0,
     "calcular_hidratacion_real": false,
-    "notas": "* Straight dough method: knead, divide, shape into balls, proof, and bake.\n\n* Both the water and butter should be cold.\n\n* Mix all ingredients together except the butter, which is added at the end.\n\n* Once everything is well combined, add the butter and knead until fully absorbed.\n> The dough will go from a sticky paste to a smooth, elastic finish.\n\n* For the glaze, mix 2 pinches of sugar, 1 pinch of salt, and 50 ml of milk (for 6–12 buns).\n\n* Proof the buns until doubled in size.\n\n* Bake in a preheated oven at 185 °C–190 °C for 12–15 minutes.\n"
+    "notas": "* Straight dough method: mix, divide, shape into balls, proof, and bake.\n\n* Keep both the water and the butter cold.\n\n* Mix all ingredients together except the butter, which is added at the end.\n\n* Once well combined, add the butter and knead until fully absorbed.\n> It will go from a shaggy paste to a smooth, elastic dough.\n\n* For the wash, mix 2 pinches of sugar, 1 pinch of salt, and 50 ml of milk (for 6–12 buns).\n\n* Let the buns proof until doubled in size.\n\n* Preheat oven to 185 °C–190 °C (365 °F–375 °F) and bake for 12–15 minutes.\n",
+    "modo_piezas": true,
+    "num_piezas": 6,
+    "peso_pieza": 95
   }
 }
-

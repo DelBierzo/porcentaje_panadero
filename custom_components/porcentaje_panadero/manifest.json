@@ -7,7 +7,10 @@
   "codeowners": ["@DelBierzo"],
   "config_flow": true,
   "dependencies": [
-    "http"
+    "http",
+    "frontend",
+    "panel_custom",
+    "timer"
   ],
   "documentation": "https://github.com/DelBierzo/porcentaje_panadero",
   "integration_type": "helper",
@@ -15,5 +18,5 @@
   "issue_tracker": "https://github.com/DelBierzo/porcentaje_panadero/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "5.5.5"
+  "version": "6.0.0"
 }

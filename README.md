@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-	
-  ![HACS Custom](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg?style=for-the-badge)
-  ![Licencia MIT](https://img.shields.io/github/license/DelBierzo/porcentaje_panadero?style=for-the-badge&color=blue)
-  ![GitHub Release](https://img.shields.io/github/v/release/DelBierzo/porcentaje_panadero?style=for-the-badge&color=orange)
-  ![Descargas totales](https://img.shields.io/github/downloads/DelBierzo/porcentaje_panadero/total?style=for-the-badge&color=brightgreen&label=downloads)
+
+[![MARKETPLACE][marketplace-badge]][marketplace-link]
+[![LICENCIA][license-badge]][license-link]
+[![RELEASE][release-badge]][releases-link]
+[![DOWNLOADS][downloads-badge]][releases-link]
 
 </p>
 
@@ -33,6 +33,10 @@
 * **PDF Technical Sheet Export:** Directly download a `.pdf` file with the formula and preparation notes from the Control Panel.
 * **JSON Backups & Import:** Export the selected formula or the full catalog to `.json`, and import individual recipes or full backups with automatic A–Z alphabetical sorting from the Control Panel.
 * **Factory Reset:** Restore the original formula catalog from the Control Panel.
+- **Dedicated Sidebar Panel:** Dedicated view in the Home Assistant sidebar with customizable collapsible sections.
+- **Pieces × Weight Mode:** Reverse calculation in the calculator to define the number of pieces and individual unit weight.
+- **Interactive Ingredient Checklist:** Tap ingredients in the Formula card to cross them off as you weigh them.
+- **Stage Timer (`timer.porcentaje_panadero`):** Native Home Assistant timer supporting multiple stages/folds, restart persistence, synchronized on-screen alerts, and selective mobile push notifications for Android and iOS.
 
 
 ### ⚙️ Configuration Parameters
@@ -48,11 +52,10 @@ Define the **final dough weight** in grams and the rest of the calculation value
 
 ### 📥 Installation
 
-#### Marketplace (Recommended)
-
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DelBierzo&repository=porcentaje_panadero)
+[![OPEN IN HOME ASSISTANT](https://img.shields.io/badge/OPEN_IN_HOME_ASSISTANT-MARKETPLACE-18BCF2.svg?style=for-the-badge&logo=home-assistant&logoColor=white)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DelBierzo&repository=porcentaje_panadero)
 
 This way, all you need to do is add the **Porcentaje Panadero Card** to your dashboard.
+
 
 #### Manual Installation:
 
@@ -60,14 +63,37 @@ This way, all you need to do is add the **Porcentaje Panadero Card** to your das
 2. In the top right corner, select **Add from link**.
 3. Paste the URL of this repository: `https://github.com/DelBierzo/porcentaje_panadero` (If prompted, select **Integration** and click **Add**).
 4. Now search for the **Porcentaje Panadero** repository, and install it.
-
 5. If it is not added automatically, make sure to add the corresponding resource:
 
 	Settings > Dashboards > Resources
 
 	ADD RESOURCE
-	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.5.5`
+	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=6.0.0`
 	* **Resource type:** JavaScript Module (`JavaScript Module`)
+
+
+### Voice Automation (Alexa / Smart Speakers):
+
+Add this YAML to a new automation to announce each completed stage:
+
+```yaml
+alias: "Baker's Percentage: Notification"
+triggers:
+  - trigger: timer.finished
+    target:
+      entity_id: timer.porcentaje_panadero
+actions:
+  - delay:
+      milliseconds: 300
+  - action: notify.send_message
+    target:
+      entity_id: notify.your_speaker
+    data:
+      message: >-
+        {% set alerta = state_attr('timer.porcentaje_panadero', 'alerta_texto') or '' %}
+        {% set es_en = 'Stage' in alerta %}
+        {{ ("Baker's Percentage, " if es_en else "Porcentaje Panadero, ") ~ alerta }}
+```
 
 
 ### 📝 Important Notes on the Physical Temperature Sensor
@@ -79,7 +105,7 @@ If during the initial setup wizard you configure a **physical temperature sensor
 
 ### 🎛️ Lovelace UI
 
-The integration automatically generates **78 native entities** and registers its own all-in-one card (**`Porcentaje Panadero Card`**).
+The integration automatically generates **79 native entities** and registers its own all-in-one card (**`Porcentaje Panadero Card`**).
 
 #### 🔹 Visual Editor Setup
 
@@ -88,7 +114,7 @@ The integration automatically generates **78 native entities** and registers its
    * **Formula**: Net calculated weights for scalding, preferment, and final kneading.
    * **Baker's Percentage Calculator**: Interactive sliders for total dough weight, flours, hydration, preferments, and extras.
    * **Thermal Control**: Mixing water temperature calculation and proofing time estimation.
-   * **Totals Sheet**: Consolidated summary of total grams and percentages.
+   * **Quick Calc / Summary / Timer**: Auxiliary percentage calculator on total flour, consolidated summary of total grams and percentages, and stage/folds timer.
    * **Control Panel**: Saved formulas manager and flour inventory database.
    * **Preparation / Notes**: Step-by-step recipe notes with Markdown formatting.
 3. Repeat these steps to add the remaining modules!
@@ -132,6 +158,10 @@ Herramienta avanzada para calcular masas de pan basada en el porcentaje panadero
 * **Exportación de Ficha Técnica en PDF:** Descarga directamente un archivo `.pdf` con la fórmula y notas de elaboración, desde el Panel de Control.
 * **Copias de Seguridad e Importación (JSON):** Exporta la fórmula seleccionada o el catálogo completo en `.json`, e importa recetas individuales o copias completas ordenándose automáticamente de la A a la Z, desde el Panel de Control.
 * **Restauración de Fábrica:** Restaura el catálogo original de fórmulas desde el Panel de Control.
+* **Panel Lateral Dedicado:** Vista en la barra lateral de Home Assistant con desplegables personalizados.
+* **Modo Piezas × Peso:** Cálculo inverso en la calculadora para definir número de unidades y peso individual.
+* **Lista de Ingredientes Interactiva:** Posibilidad de tachar los ingredientes con un toque en la tarjeta Fórmula.
+* **Temporizador:** (timer.porcentaje_panadero) Con soporte para múltiples repeticiones/pliegues, supervivencia a reinicios de Home Assistant, alertas sincronizadas en pantalla y notificaciones push selectivas para móviles Android/iOS.
 
 
 ### ⚙️ Parámetros de Configuración
@@ -147,11 +177,10 @@ Define en gramos la cantidad de **masa final** que deseas y, en **porcentaje**, 
 
 ### 📥 Instalación
 
-#### Marketplace (Recomendado)
-
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DelBierzo&repository=porcentaje_panadero)
+[![ABRIR EN HOME ASSISTANT](https://img.shields.io/badge/ABRIR_EN_HOME_ASSISTANT-MARKETPLACE-18BCF2.svg?style=for-the-badge&logo=home-assistant&logoColor=white)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DelBierzo&repository=porcentaje_panadero)
 
 De este modo no tienes mas que añadir la tarjeta Porcentaje Panadero Card a tu panel de control.
+
 
 #### Instalación manual:
 
@@ -159,14 +188,37 @@ De este modo no tienes mas que añadir la tarjeta Porcentaje Panadero Card a tu 
 2. En la esquina superior derecha selecciona **Añadir desde enlace**.
 3. Pega la URL de este repositorio: `https://github.com/DelBierzo/porcentaje_panadero` (Si te pregunta, selecciona **Integración** y haz clic en **Añadir**).
 4. Ahora busca el repositorio **Porcentaje Panadero**, e instala.
-
 5. Si no se añade automáticamente, asegúrate de añadir el recurso correspondiente:
 
 	Configuración > Paneles > Recursos
 
 	AÑADIR RECURSO
-	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.5.5`
+	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=6.0.0`
 	* **Tipo de recurso:** Módulo JavaScript (`JavaScript Module`)
+
+
+### Automatización de voz (Alexa / altavoces inteligentes):
+
+Añade este YAML en una nueva automatización para anunciar cada etapa completada:
+
+```
+alias: "Porcentaje Panadero: Notificación"
+triggers:
+  - trigger: timer.finished
+    target:
+      entity_id: timer.porcentaje_panadero
+actions:
+  - delay:
+      milliseconds: 300
+  - action: notify.send_message
+    target:
+      entity_id: notify.tu_altavoz
+    data:
+      message: >-
+        {% set alerta = state_attr('timer.porcentaje_panadero', 'alerta_texto') or '' %}
+        {% set es_en = 'Stage' in alerta %}
+        {{ ("Baker's Percentage, " if es_en else "Porcentaje Panadero, ") ~ alerta }}
+```
 
 
 ### 📝 Notas Importantes sobre el Sensor Físico de Temperatura
@@ -178,7 +230,7 @@ Si durante la instalación inicial del asistente configuras un **sensor de tempe
 
 ### 🎛️ Interfaz Visual (Lovelace)
 
-La integración genera de forma automática **78 entidades nativas** y registra su propia tarjeta todo-en-uno (**`Porcentaje Panadero Card`**).
+La integración genera de forma automática **79 entidades nativas** y registra su propia tarjeta todo-en-uno (**`Porcentaje Panadero Card`**).
 
 #### 🔹 Configuración desde el Editor Visual
 
@@ -187,7 +239,8 @@ La integración genera de forma automática **78 entidades nativas** y registra 
    * **Fórmula**: Pesos netos calculados para el escaldado, prefermento y amasado final.
    * **Calculadora Porcentaje Panadero**: Ajuste interactivo de peso total, harinas, hidratación, prefermentos y extras.
    * **Control Térmico**: Cálculo de temperatura del agua de amasado y estimación del tiempo de levado.
-   * **Ficha de Totales**: Resumen consolidado de gramos y porcentajes totales.
+   * **Cálculo Rápido / Resumen / Temporizador**: Calculadora auxiliar de porcentaje sobre la harina total, resumen consolidado de gramos y porcentajes totales, y temporizador de etapas/pliegues.
+
    * **Panel de Control**: Gestión de fórmulas guardadas y base de datos de harinas.
    * **Elaboración / Notas**: Apuntes paso a paso de cada receta o notas con soporte Markdown.
 3. Repite los pasos para añadir los módulos restantes!
@@ -204,3 +257,12 @@ La integración genera de forma automática **78 entidades nativas** y registra 
 
 Developed with 🥖 & ☕ by **[@DelBierzo](https://github.com/DelBierzo)**.
 
+<!------>
+
+[marketplace-badge]: https://img.shields.io/badge/HOME_ASSISTANT-MARKETPLACE-blue.svg?style=flat
+[marketplace-link]: https://github.com/hacs/integration
+[downloads-badge]: https://img.shields.io/github/downloads/DelBierzo/porcentaje_panadero/total?style=flat&label=DOWNLOADS&color=green&cacheSeconds=1800
+[release-badge]: https://img.shields.io/github/v/release/DelBierzo/porcentaje_panadero?style=flat&label=RELEASE&color=orange
+[releases-link]: https://github.com/DelBierzo/porcentaje_panadero/releases
+[license-badge]: https://img.shields.io/github/license/DelBierzo/porcentaje_panadero?style=flat&label=LICENSE&color=red
+[license-link]: https://github.com/DelBierzo/porcentaje_panadero/blob/main/LICENSE

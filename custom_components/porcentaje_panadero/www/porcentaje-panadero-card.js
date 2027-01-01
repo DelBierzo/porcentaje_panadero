@@ -14,6 +14,28 @@ class PorcentajePanaderoFormulaCard extends HTMLElement {
     super(); 
     this.attachShadow({ mode: 'open' }); 
     this._htmlInyectado = false; 
+    this._marcados = this._cargarMarcados();
+    this._ultimaRecetaCheck = null;
+  }
+
+  _cargarMarcados() {
+    try {
+      const raw = sessionStorage.getItem('pp_ingredientes_marcados');
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  _guardarMarcados() {
+    try {
+      sessionStorage.setItem('pp_ingredientes_marcados', JSON.stringify(this._marcados));
+    } catch (e) {}
+  }
+
+  _limpiarMarcados() {
+    this._marcados = {};
+    this._guardarMarcados();
   }
   
   set hass(hass) { 
@@ -36,9 +58,16 @@ class PorcentajePanaderoFormulaCard extends HTMLElement {
             .obrador-title { font-size: 18px; font-weight: bold; margin-bottom: 12px; display: flex; color: var(--primary-text-color); width: 100%; align-items: center; }
             .panel-section { border-left: 3px solid var(--accent-color); padding-left: 10px; margin: 16px 0 8px 0; font-weight: bold; text-transform: uppercase; font-size: 14px; color: var(--accent-color); }
             .ingrediente-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--divider-color, #e0e0e0); font-size: 14px !important; font-family: inherit !important; }
+            .ingrediente-checkable { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; transition: opacity 0.15s ease; }
+            .ingrediente-checked { opacity: 0.45; }
+            .ingrediente-checked .ingrediente-nombre, .ingrediente-checked .ingrediente-gramos { text-decoration: line-through; }
+            .check-badge { display: inline-block; width: 16px; color: var(--success-color, #4caf50); font-weight: bold; }
+            .btn-limpiar-checks { background: transparent; border: 1px solid var(--divider-color, #ccc); color: var(--secondary-text-color); border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: bold; cursor: pointer; text-transform: uppercase; display: none; }
+            .btn-limpiar-checks:hover { color: var(--primary-text-color); border-color: var(--primary-text-color); }
             .ingrediente-nombre { font-weight: 500 !important; font-size: 14px !important; }
             .ingrediente-gramos { font-weight: bold !important; font-size: 16px !important; }
         `;
+
         const card = document.createElement('ha-card');
         this.content = document.createElement('div');
         card.appendChild(this.content);
@@ -83,6 +112,7 @@ class PorcentajePanaderoFormulaCard extends HTMLElement {
                 <button class="btn-reset-receta" id="btn-reset-card">${isEn ? 'RESET' : 'RESTABLECER'}</button>
             </div>
             <div class="obrador-title">
+                <button class="btn-limpiar-checks" id="btn-limpiar-checks">${isEn ? 'UNCHECK ALL' : 'DESMARCAR'}</button>
                 <span id="cabecera-receta-dinamica" style="font-size:14px !important; font-weight: normal; margin-left:auto; color:var(--secondary-text-color); text-transform: uppercase; letter-spacing: 0.5px;"></span>
             </div>
             <div id="bloque-tangzhong-dinamico"></div>
@@ -90,6 +120,7 @@ class PorcentajePanaderoFormulaCard extends HTMLElement {
             <div class="panel-section">${isEn ? 'FINAL KNEADING INGREDIENTS' : 'INGREDIENTES AMASADO FINAL'}</div>
             <div id="lista-ingredientes"></div>
         `;
+
         this.registrarEventosCard();
         this._htmlInyectado = true;
     }
@@ -124,10 +155,26 @@ class PorcentajePanaderoFormulaCard extends HTMLElement {
         }
     }
 
+    if (this._ultimaRecetaCheck !== null && this._ultimaRecetaCheck !== recetaActiva) {
+      this._limpiarMarcados();
+    }
+    this._ultimaRecetaCheck = recetaActiva;
+
     const cabeceraTexto = this.shadowRoot.getElementById('cabecera-receta-dinamica');
     if (cabeceraTexto) cabeceraTexto.textContent = recetaActiva;
 
-    const cf = (n, g) => `<div class="ingrediente-row"><span class="ingrediente-nombre">${escapeHtml(n)}</span><span class="ingrediente-gramos">${g ? `${escapeHtml(g)} g` : ''}</span></div>`;
+    const btnLimpiarChecks = this.shadowRoot.getElementById('btn-limpiar-checks');
+    if (btnLimpiarChecks) {
+      const hayMarcados = Object.values(this._marcados).some(Boolean);
+      btnLimpiarChecks.style.display = hayMarcados ? 'inline-block' : 'none';
+    }
+
+    const cf = (n, g, keyId = null) => {
+      const clave = keyId || String(n).replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
+      const marcado = Boolean(this._marcados[clave]);
+      const checkIcon = marcado ? '<span class="check-badge">✓</span>' : '';
+      return `<div class="ingrediente-row ingrediente-checkable ${marcado ? 'ingrediente-checked' : ''}" data-check-key="${escapeHtml(clave)}"><span class="ingrediente-nombre">${checkIcon}${escapeHtml(n)}</span><span class="ingrediente-gramos">${g ? `${escapeHtml(g)} g` : ''}</span></div>`;
+    };
 
     const divTZ = this.shadowRoot.getElementById('bloque-tangzhong-dinamico');
     if (divTZ) {
@@ -152,11 +199,13 @@ class PorcentajePanaderoFormulaCard extends HTMLElement {
         const aPref = parseFloat(this._hass.states['sensor.pan_agua_prefermento']?.state || 0), lPref = parseFloat(this._hass.states['sensor.pan_levadura_prefermento']?.state || 0), inoculo = parseFloat(this._hass.states['sensor.pan_inoculo_masa_madre']?.state || 0);
         let nomS = isEn ? 'PREFERMENT PREPARATION' : 'PREPARACION DEL PREFERMENTO'; if (tPref === 'masa madre') nomS = isEn ? 'SOURDOUGH REFRESHMENT' : 'REFRESCO DE MASA MADRE'; else if (tPref === 'biga') nomS = isEn ? 'BIGA PREPARATION' : 'PREPARACION DE BIGA'; else if (tPref === 'poolish') nomS = isEn ? 'POOLISH PREPARATION' : 'PREPARACION DE POOLISH';
         hP += `<div class="panel-section" style="border-left-color: var(--primary-color); color: var(--primary-color);">${nomS}</div>`;
-        if (tPref === 'masa madre') { const pctI = this._hass.states['sensor.porcentaje_inoculo_receta']?.state || '33.3'; hP += `<div class="ingrediente-row"><span style="font-weight: 500;">${isEn ? 'SOURDOUGH INOCULUM' : 'INOCULO MASA MADRE'} (${pctI}%)</span><span class="ingrediente-gramos">${inoculo} g</span></div>`; }
-        else { 
-          const tL = (this._hass.states['button.alternar_fresca_seca']?.state || 'fresca').toUpperCase(), pL = this._hass.states['number.levadura_prefermento']?.state || '0'; 
+        if (tPref === 'masa madre') {
+          const pctI = this._hass.states['sensor.porcentaje_inoculo_receta']?.state || '33.3';
+          hP += cf(`${isEn ? 'SOURDOUGH INOCULUM' : 'INOCULO MASA MADRE'} (${pctI}%)`, inoculo, 'pref_inoculo');
+        } else {
+          const tL = (this._hass.states['button.alternar_fresca_seca']?.state || 'fresca').toUpperCase(), pL = this._hass.states['number.levadura_prefermento']?.state || '0';
           const textoLevaPref = isEn ? `${tL} YEAST` : `LEVADURA ${tL}`;
-          hP += `<div class="ingrediente-row"><span style="font-weight: 500;">${textoLevaPref} (${pL}%)</span><span class="ingrediente-gramos">${lPref} g</span></div>`; 
+          hP += cf(`${textoLevaPref} (${pL}%)`, lPref, 'pref_levadura');
         }
 		
         const pctHP = this._hass.states['sensor.harina_prefermentada']?.state || '0', 
@@ -178,7 +227,8 @@ class PorcentajePanaderoFormulaCard extends HTMLElement {
             nombreHarinaPrefermento = marcaH3;
         }
 
-        hP += `<div class="ingrediente-row"><span style="font-weight: 500;">${escapeHtml(nombreHarinaPrefermento.toUpperCase())} (${escapeHtml(pctHP)}%)</span><span class="ingrediente-gramos">${escapeHtml(gramosHarinaPrefermento)} g</span></div><div class="ingrediente-row"><span style="font-weight: 500;">${isEn?'WATER':'AGUA'} (${escapeHtml(pctAP)}%)</span><span class="ingrediente-gramos">${escapeHtml(gramosAguaPrefermento)} g</span></div>`;
+        hP += cf(`${nombreHarinaPrefermento.toUpperCase()} (${pctHP}%)`, gramosHarinaPrefermento, 'pref_harina');
+        hP += cf(`${isEn ? 'WATER' : 'AGUA'} (${pctAP}%)`, gramosAguaPrefermento, 'pref_agua');
       } divP.innerHTML = hP;
     }
 
@@ -203,19 +253,52 @@ class PorcentajePanaderoFormulaCard extends HTMLElement {
       if (aove > 0) { let exA = isEn ? 'EVOO' : 'AOVE'; if (this._hass.states['sensor.receta_en_el_obrador']?.state?.toLowerCase().includes('detroit')) exA += isEn ? ' (grease pan)' : ' (engrasar molde)'; hI += cf(`${exA} (${pAo}%)`, aove); }
       if (leche > 0) hI += cf(`${isEn ? 'MILK' : 'LECHE'} (${pLec}%)`, leche); if (lechePolvo > 0) hI += cf(`${isEn ? 'MILK POWDER 26%' : 'LECHE EN POLVO 26%'} (${pLecP}%)`, lechePolvo); if (huevo > 0) hI += cf(`${isEn ? 'EGG' : 'HUEVO'} (${pHu}%)`, huevo);
       const pesoMasaTotal = parseFloat(this._hass.states['number.masa_final_objetivo']?.state || 1000).toFixed(0);
-      hI += `<div class="panel-section" style="border-left-color:var(--accent-color);color:var(--accent-color);margin-top:20px;">${isEn?'TOTAL DOUGH WEIGHT':'PESO TOTAL DE LA MASA'}</div><div class="ingrediente-row" style="border-bottom:none;"><span class="ingrediente-nombre" style="font-weight:bold;color:var(--primary-text-color);">${isEn?'CONSOLIDATED TOTAL':'PESO NETO TOTAL'}</span><span class="ingrediente-gramos" style="color:var(--accent-color,#ff9800);font-size:17px;font-weight:bold;margin-left:auto;">${pesoMasaTotal} g</span></div>`;
+      const pSrvFormula = this._hass.states['sensor.receta_en_el_obrador']?.attributes?.piezas_estado;
+      const esPorPiezas = Boolean(pSrvFormula?.modo_piezas);
+      const nPiezas = Number(pSrvFormula?.num_piezas) || 1;
+      const wPieza = Number(pSrvFormula?.peso_pieza) || 1000;
+
+      hI += `<div class="panel-section" style="border-left-color:var(--accent-color);color:var(--accent-color);margin-top:20px;">${isEn?'TOTAL DOUGH WEIGHT':'PESO TOTAL DE LA MASA'}</div><div class="ingrediente-row" style="${esPorPiezas ? '' : 'border-bottom:none;'}"><span class="ingrediente-nombre" style="font-weight:bold;color:var(--primary-text-color);">${isEn?'CONSOLIDATED TOTAL':'PESO NETO TOTAL'}</span><span class="ingrediente-gramos" style="color:var(--accent-color,#ff9800);font-size:17px;font-weight:bold;margin-left:auto;">${pesoMasaTotal} g</span></div>`;
+
+      if (esPorPiezas) {
+        const lblDiv = isEn ? 'PIECES / UNIT WEIGHT' : 'PIEZAS / PESO UNIDAD';
+        hI += `<div class="ingrediente-row" style="border-bottom:none;"><span class="ingrediente-nombre" style="font-weight:bold;color:var(--primary-text-color);">${lblDiv}</span><span class="ingrediente-gramos" style="color:var(--accent-color,#ff9800);font-size:17px;font-weight:bold;margin-left:auto;">${nPiezas} × ${wPieza} g</span></div>`;
+      }
+
       lista.innerHTML = hI;
     }
   }
+  
   registrarEventosCard() {
-    this.shadowRoot.getElementById('btn-reset-card').addEventListener('click', () => { this._hass.callService('button', 'press', { entity_id: 'button.restablecer_parametros_base' }); });
+    this.shadowRoot.getElementById('btn-reset-card').addEventListener('click', () => {
+      this._limpiarMarcados();
+      this._hass.callService('button', 'press', { entity_id: 'button.restablecer_parametros_base' });
+    });
+
+    this.shadowRoot.getElementById('btn-limpiar-checks').addEventListener('click', () => {
+      this._limpiarMarcados();
+      this.updateCard();
+    });
+
+    this.content.addEventListener('click', (e) => {
+      const row = e.target.closest('.ingrediente-checkable');
+      if (!row) return;
+      const key = row.dataset.checkKey;
+      if (!key) return;
+      this._marcados[key] = !this._marcados[key];
+      this._guardarMarcados();
+      this.updateCard();
+    });
+
     this.shadowRoot.getElementById('select-formula-card').addEventListener('change', (e) => {
       const elegida = e.target.value;
       if (!elegida) return;
+      this._limpiarMarcados();
       this._hass.callService('select', 'select_option', { entity_id: 'select.formula_de_receta', option: elegida });
       e.target.value = '';
     });
   }
+
   getCardSize() { return 6; }
   getGridOptions() { return { columns: 12, min_columns: 6 }; }
 }
@@ -225,13 +308,20 @@ if (!customElements.get('porcentaje-panadero-formula-card')) {
 
 
 
-// PorcentajePanaderoInfoCard
+// PorcentajePanaderoInfoCard # v6.0.0 (01/01/2027)
 
 class PorcentajePanaderoInfoCard extends HTMLElement {
   constructor() { 
     super(); 
     this.attachShadow({ mode: 'open' }); 
     this._htmlInyectado = false; 
+    this._pctAuxiliar = '';
+    this._timerMinutos = 30;
+    this._timerTotalEtapas = 4;
+    this._timerEtapaActual = 1;
+    this._timerFinTimestamp = 0;
+    this._timerActivo = false;
+    this._timerInterval = null;
   }
 
   set hass(hass) { 
@@ -244,17 +334,49 @@ class PorcentajePanaderoInfoCard extends HTMLElement {
     this.config = config; 
   }
 
+  disconnectedCallback() {
+    if (this._timerInterval) {
+      clearInterval(this._timerInterval);
+      this._timerInterval = null;
+    }
+  }
+
   initCard() {
     const style = document.createElement('style');
-    style.textContent = `
-      ha-card { padding: 16px; font-family: var(--paper-font-body1_-_font-family, inherit); box-sizing: border-box; }
-      .panel-section { border-left: 3px solid var(--accent-color); padding-left: 10px; margin: 18px 0 8px 0; font-weight: bold; text-transform: uppercase; font-size: 14px; color: var(--accent-color); }
-      .panel-section:first-of-type { margin-top: 0; }
-      .ingrediente-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--divider-color, #e0e0e0); font-size: 14px; }
-      .ingrediente-row:last-child { border-bottom: none; }
-      .ingrediente-nombre { font-weight: 500; } 
-      .ingrediente-gramos { font-weight: bold; font-size: 16px; }
-    `;
+    style.textContent = [
+      'ha-card { padding: 16px; font-family: var(--paper-font-body1_-_font-family, inherit); box-sizing: border-box; }',
+      '.panel-section { border-left: 3px solid var(--accent-color); padding-left: 10px; margin: 18px 0 8px 0; font-weight: bold; text-transform: uppercase; font-size: 14px; color: var(--accent-color); }',
+      '.panel-section:first-of-type { margin-top: 0; }',
+      '.ingrediente-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--divider-color, #e0e0e0); font-size: 14px; }',
+      '.ingrediente-row:last-child { border-bottom: none; }',
+      '.ingrediente-nombre { font-weight: 500; }',
+      '.ingrediente-gramos { font-weight: bold; font-size: 16px; }',
+      '.aux-calc-box { margin-bottom: 16px; }',
+      '.aux-calc-title { font-size: 12px; font-weight: bold; color: var(--secondary-text-color); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }',
+      '.aux-calc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; background-color: var(--secondary-background-color, rgba(0,0,0,0.03)); border: 1px solid var(--divider-color, rgba(0,0,0,0.1)); }',
+      '.aux-input-wrap { position: relative; display: flex; align-items: center; width: 130px; flex-shrink: 0; }',
+      '.aux-input { width: 100%; height: 38px; padding: 0 42px 0 10px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color, #fff); color: var(--primary-text-color); font-size: 15px; font-weight: bold; box-sizing: border-box; }',
+      '.aux-unit { position: absolute; right: 26px; font-size: 12px; font-weight: bold; color: var(--secondary-text-color); pointer-events: none; }',
+      '.aux-clear-btn { position: absolute; right: 6px; width: 17px; height: 17px; border: none; border-radius: 50%; background: var(--divider-color); color: var(--primary-text-color); font-size: 10px; line-height: 1; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }',
+      '.aux-result { font-size: 18px; font-weight: bold; color: var(--accent-color, #ff9800); text-align: right; }',
+      '.timer-box { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--divider-color, rgba(0,0,0,0.1)); }',
+      '.timer-row-grp { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }',
+      '.timer-grp-lbl { font-size: 11px; font-weight: bold; color: var(--secondary-text-color); text-transform: uppercase; white-space: nowrap; }',
+      '.timer-presets { display: flex; gap: 6px; flex-wrap: wrap; }',
+      '.timer-preset-btn, .timer-rep-btn { border: 1px solid var(--divider-color); background: var(--secondary-background-color, rgba(0,0,0,0.03)); color: var(--primary-text-color); border-radius: 6px; padding: 5px 8px; font-size: 12px; font-weight: bold; cursor: pointer; min-width: 38px; text-align: center; }',
+      '.timer-step-btn { border: 1px solid var(--divider-color); background: var(--secondary-background-color, #eee); color: var(--primary-text-color); border-radius: 6px; width: 28px; height: 28px; font-size: 15px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; user-select: none; touch-action: manipulation; }',
+      '.timer-preset-btn.active { background: var(--primary-color, #2196f3); color: #fff; border-color: var(--primary-color, #2196f3); }',
+      '.timer-rep-btn.active { background: #ff9800; color: #fff; border-color: #ff9800; }',
+      '.timer-panel { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--secondary-background-color, rgba(0,0,0,0.03)); border: 1px solid var(--divider-color, rgba(0,0,0,0.1)); margin-top: 10px; }',
+      '.timer-display { font-size: 24px; font-weight: bold; font-variant-numeric: tabular-nums; color: var(--primary-color, #2196f3); }',
+      '.timer-etapa-info { font-size: 12px; color: var(--secondary-text-color); font-weight: bold; text-transform: uppercase; }',
+      '.timer-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }',
+      '.btn-notas { height: 36px; padding: 0 16px; font-size: 12px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; color: white; text-transform: uppercase; display: inline-flex; align-items: center; gap: 6px; transition: opacity 0.15s ease; }',
+      '.btn-notas:active { opacity: 0.8; }',
+      '.btn-guardar { background-color: var(--success-color, #4caf50); }',
+      '.btn-cancelar { background-color: var(--secondary-text-color, #757575); }',
+      '.timer-alerta-banner { display: none; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(76, 175, 80, 0.15); border: 1px solid var(--success-color, #4caf50); color: var(--primary-text-color); font-size: 13px; font-weight: bold; align-items: center; justify-content: space-between; gap: 8px; }'
+    ].join('\n');
     const card = document.createElement('ha-card'); 
     this.content = document.createElement('div');
     card.appendChild(this.content); 
@@ -268,6 +390,7 @@ class PorcentajePanaderoInfoCard extends HTMLElement {
     const isEn = lang.startsWith('en');
 
     const totHarinaG = this._hass.states['sensor.pan_harina_total']?.state || '0';
+    const harinaTotalNum = parseFloat(totHarinaG || 0);
     const totHarinaPct = this._hass.states['sensor.porcentaje_harina_total']?.state || '100';
     const totAguaG = this._hass.states['sensor.pan_agua_total']?.state || '0';
     const totAguaPct = this._hass.states['number.agua_hidratacion']?.state || '0';
@@ -281,10 +404,79 @@ class PorcentajePanaderoInfoCard extends HTMLElement {
 
       this.content.innerHTML = `
         ${titleYaml}
-        <div class="panel-section" style="border-left-color: var(--success-color, #4caf50); color: var(--success-color, #4caf50);">${isEn ? 'SUMMARY' : 'RESUMEN'}</div>
-        <div id="lista-totales-dinamica"></div>
+        <div class="aux-calc-box">
+          <div class="panel-section" style="border-left-color: #ff9800; color: #ff9800; margin-top: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <span>${isEn ? 'QUICK % ON TOTAL FLOUR' : 'CÁLCULO RÁPIDO SOBRE LA HARINA TOTAL'}</span>
+          </div>
+          <div class="aux-calc-row">
+            <div class="aux-input-wrap">
+              <input type="number" step="0.01" min="0" class="aux-input" id="input-aux-pct" placeholder="0">
+              <span class="aux-unit">%</span>
+              <button type="button" class="aux-clear-btn" id="btn-clear-aux" title="${isEn ? 'Clear' : 'Borrar'}">✕</button>
+            </div>
+            <div class="aux-result" id="val-aux-gramos">0.0 g</div>
+          </div>
+        </div>
+        <div class="timer-box">
+          <div class="panel-section" style="border-left-color: #ff9800; color: #ff9800; margin-top: 0;">${isEn ? 'SUMMARY' : 'RESUMEN'}</div>
+          <div id="lista-totales-dinamica"></div>
+        </div>
+        <div class="timer-box">
+          <div class="panel-section" style="border-left-color: #ff9800; color: #ff9800; margin-top: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <span>${isEn ? 'STAGE TIMER' : 'TEMPORIZADOR DE ETAPAS'}</span>
+            <span id="timer-etapa-txt" class="timer-etapa-info"></span>
+          </div>
+          <div class="timer-row-grp">
+            <span class="timer-grp-lbl">${isEn ? 'Time' : 'Tiempo'}</span>
+            <div class="timer-presets">
+              <button type="button" class="timer-step-btn" id="btn-timer-minus">−</button>
+              <button type="button" class="timer-preset-btn" data-mins="15">15m</button>
+              <button type="button" class="timer-preset-btn active" data-mins="30">30m</button>
+              <button type="button" class="timer-preset-btn" data-mins="45">45m</button>
+              <button type="button" class="timer-preset-btn" data-mins="60">60m</button>
+              <button type="button" class="timer-step-btn" id="btn-timer-plus">+</button>
+            </div>
+          </div>
+          <div class="timer-row-grp">
+            <span class="timer-grp-lbl">${isEn ? 'Repetitions' : 'Repeticiones'}</span>
+            <div class="timer-presets">
+              <button type="button" class="timer-rep-btn" data-etapas="1">1</button>
+              <button type="button" class="timer-rep-btn" data-etapas="2">2</button>
+              <button type="button" class="timer-rep-btn" data-etapas="3">3</button>
+              <button type="button" class="timer-rep-btn active" data-etapas="4">4</button>
+            </div>
+          </div>
+          <div class="timer-row-grp" id="timer-notify-row" style="display: none;">
+            <span class="timer-grp-lbl">${isEn ? 'Notify' : 'Notificar'}</span>
+            <select id="sel-timer-notify" style="flex: 1; max-width: 210px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color, #fff); color: var(--primary-text-color); font-size: 12px; font-weight: bold;"></select>
+          </div>
+          <div class="timer-panel">
+            <div class="timer-display" id="timer-display-val">30:00</div>
+            <div class="timer-btns">
+              <button type="button" class="btn-notas btn-guardar" id="btn-timer-start">▶ ${isEn ? 'START' : 'INICIAR'}</button>
+              <button type="button" class="btn-notas btn-cancelar" id="btn-timer-reset">↺ ${isEn ? 'RESET' : 'REINICIAR'}</button>
+            </div>
+          </div>
+          <div class="timer-alerta-banner" id="timer-alerta-banner">
+            <span id="timer-alerta-msg"></span>
+            <button type="button" class="btn-notas btn-guardar" id="btn-timer-ok" style="height: 28px; padding: 0 10px;">OK</button>
+          </div>
+        </div>
       `;
+      this._registrarEventos();
       this._htmlInyectado = true;
+    }
+
+    const refHarinaEl = this.shadowRoot.getElementById('aux-harina-ref');
+    if (refHarinaEl) {
+      refHarinaEl.textContent = `${isEn ? 'Flour' : 'Harina'}: ${harinaTotalNum.toFixed(1)} g`;
+    }
+
+    const resGramosEl = this.shadowRoot.getElementById('val-aux-gramos');
+    if (resGramosEl) {
+      const pctNum = parseFloat(String(this._pctAuxiliar).replace(',', '.'));
+      const gramosCalc = !isNaN(pctNum) && pctNum > 0 ? (harinaTotalNum * (pctNum / 100.0)) : 0.0;
+      resGramosEl.textContent = `${gramosCalc.toFixed(1)} g`;
     }
 
     const listaTotales = this.shadowRoot.getElementById('lista-totales-dinamica');
@@ -306,8 +498,289 @@ class PorcentajePanaderoInfoCard extends HTMLElement {
 
       listaTotales.innerHTML = html;
     }
+
+    this._actualizarVistaTimer();
   }
-  getCardSize() { return 4; }
+
+  _registrarEventos() {
+    const inpAux = this.shadowRoot.getElementById('input-aux-pct');
+    inpAux.addEventListener('input', (e) => {
+      this._pctAuxiliar = e.target.value;
+      this.updateCard();
+    });
+
+    this.shadowRoot.getElementById('btn-clear-aux').addEventListener('click', () => {
+      this._pctAuxiliar = '';
+      if (inpAux) {
+        inpAux.value = '';
+        inpAux.focus();
+      }
+      this.updateCard();
+    });
+
+    const aplicarMinutosServidor = (nuevoMin) => {
+      const clamped = Math.max(1, Math.min(240, Math.round(nuevoMin)));
+      this._timerMinutos = clamped;
+      this._srvRemAtSync = clamped * 60;
+      this._localAtSync = Date.now();
+      this._actualizarVistaTimer();
+      this._hass.callService('porcentaje_panadero', 'configurar_timer', { minutos: clamped });
+    };
+
+    this.shadowRoot.querySelectorAll('.timer-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (this._timerActivo) return;
+        aplicarMinutosServidor(parseInt(btn.dataset.mins, 10) || 30);
+      });
+    });
+
+    const bindTimerHold = (btn, delta) => {
+      let tStart = null, iv = null, held = false;
+      const stop = () => {
+        clearTimeout(tStart);
+        clearInterval(iv);
+        if (held) {
+          aplicarMinutosServidor(this._timerMinutos);
+          held = false;
+        }
+      };
+      const stepFn = () => {
+        if (this._timerActivo) return;
+        this._timerMinutos = Math.max(1, Math.min(240, this._timerMinutos + delta));
+        this._srvRemAtSync = this._timerMinutos * 60;
+        this._localAtSync = Date.now();
+        this._actualizarVistaTimer();
+      };
+      btn.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (this._timerActivo) return;
+        held = false;
+        tStart = setTimeout(() => { held = true; stepFn(); iv = setInterval(stepFn, 110); }, 350);
+      });
+      btn.addEventListener('pointerup', stop);
+      btn.addEventListener('pointerleave', stop);
+      btn.addEventListener('pointercancel', stop);
+      btn.addEventListener('click', () => {
+        if (!held && !this._timerActivo) aplicarMinutosServidor(this._timerMinutos + delta);
+      });
+    };
+
+    bindTimerHold(this.shadowRoot.getElementById('btn-timer-minus'), -1);
+    bindTimerHold(this.shadowRoot.getElementById('btn-timer-plus'), 1);
+
+    this.shadowRoot.querySelectorAll('.timer-rep-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (this._timerActivo) return;
+        const reps = parseInt(btn.dataset.etapas, 10) || 1;
+        this._timerTotalEtapas = reps;
+        this._timerEtapaActual = 1;
+        this._actualizarVistaTimer();
+        this._hass.callService('porcentaje_panadero', 'configurar_timer', { total_etapas: reps });
+      });
+    });
+
+    this.shadowRoot.getElementById('btn-timer-start').addEventListener('click', () => {
+      this._ocultarAlertaTimer(false);
+      if (this._timerActivo) {
+        this._hass.callService('porcentaje_panadero', 'pausar_timer');
+      } else {
+        this._hass.callService('porcentaje_panadero', 'iniciar_timer');
+      }
+    });
+
+    this.shadowRoot.getElementById('btn-timer-reset').addEventListener('click', () => {
+      this._ocultarAlertaTimer(false);
+      this._hass.callService('porcentaje_panadero', 'reiniciar_timer');
+    });
+
+    this.shadowRoot.getElementById('btn-timer-ok').addEventListener('click', () => {
+      this._ocultarAlertaTimer(true);
+    });
+
+    this.shadowRoot.getElementById('sel-timer-notify').addEventListener('change', (e) => {
+      this._hass.callService('porcentaje_panadero', 'configurar_timer', { destino_notify: e.target.value });
+    });
+  }
+
+  _reproducirPitidoAlarma() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      [0, 0.28, 0.56].forEach((offset) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.25, ctx.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + offset);
+        osc.stop(ctx.currentTime + offset + 0.22);
+      });
+    } catch (e) {}
+  }
+
+  _mostrarAlertaTimer(texto) {
+    const banner = this.shadowRoot?.getElementById('timer-alerta-banner');
+    const msg = this.shadowRoot?.getElementById('timer-alerta-msg');
+    if (banner && msg) {
+      msg.textContent = texto;
+      banner.style.display = 'flex';
+    }
+  }
+
+  _ocultarAlertaTimer(notificarServidor = false) {
+    const banner = this.shadowRoot?.getElementById('timer-alerta-banner');
+    if (banner) banner.style.display = 'none';
+    if (notificarServidor && this._hass) {
+      this._hass.callService('porcentaje_panadero', 'configurar_timer', { limpiar_alerta: true });
+    }
+  }
+
+  _parseRemainingSegs(remVal) {
+    if (remVal === null || remVal === undefined) return null;
+    const str = String(remVal).trim();
+    const parts = str.split(':');
+    if (parts.length === 3) {
+      const h = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      const s = parseFloat(parts[2]);
+      if (!isNaN(h) && !isNaN(m) && !isNaN(s)) {
+        return Math.ceil(h * 3600 + m * 60 + s);
+      }
+    }
+    return null;
+  }
+
+  _sincronizarDesdeServidor() {
+    const tEnt = this._hass?.states['timer.porcentaje_panadero'];
+    if (!tEnt) return;
+    const attrs = tEnt.attributes || {};
+
+    this._timerActivo = tEnt.state === 'active';
+    this._timerPausado = tEnt.state === 'paused';
+    this._timerMinutos = Number(attrs.minutos) || 30;
+    this._timerEtapaActual = Number(attrs.etapa_actual) || 1;
+    this._timerTotalEtapas = Number(attrs.total_etapas) || 4;
+
+    const srvRemSecs = attrs.remaining_secs !== undefined
+      ? Number(attrs.remaining_secs)
+      : (this._parseRemainingSegs(attrs.remaining) ?? (this._timerMinutos * 60));
+
+    const claveEstado = `${tEnt.state}_${tEnt.last_updated}_${srvRemSecs}`;
+    if (this._ultimaClaveTimer !== claveEstado) {
+      const yaEstabaMontada = this._ultimaClaveTimer !== undefined;
+      this._ultimaClaveTimer = claveEstado;
+      this._srvRemAtSync = srvRemSecs;
+      if (yaEstabaMontada) {
+        this._localAtSync = Date.now();
+      } else {
+        const lastUpdMs = tEnt.last_updated ? new Date(tEnt.last_updated).getTime() : NaN;
+        this._localAtSync = !isNaN(lastUpdMs) ? lastUpdMs : Date.now();
+      }
+    }
+
+    if (this._timerActivo) {
+      if (!this._timerInterval) {
+        this._timerInterval = setInterval(() => this._actualizarVistaTimer(), 250);
+      }
+    } else if (this._timerInterval) {
+      clearInterval(this._timerInterval);
+      this._timerInterval = null;
+    }
+
+    const alerta = String(attrs.alerta_texto || '').trim();
+    if (alerta) {
+      if (alerta !== this._ultimaAlertaMostrada) {
+        this._ultimaAlertaMostrada = alerta;
+        this._reproducirPitidoAlarma();
+        this._mostrarAlertaTimer(`🔔 ${alerta}`);
+      }
+    } else {
+      this._ultimaAlertaMostrada = '';
+      this._ocultarAlertaTimer(false);
+    }
+  }
+
+  _actualizarVistaTimer() {
+    this._sincronizarDesdeServidor();
+    const isEn = (this._hass?.language || 'es').startsWith('en');
+    const disp = this.shadowRoot?.getElementById('timer-display-val');
+    const btnStart = this.shadowRoot?.getElementById('btn-timer-start');
+    const btnReset = this.shadowRoot?.getElementById('btn-timer-reset');
+    const etapaTxt = this.shadowRoot?.getElementById('timer-etapa-txt');
+    if (!disp || !btnStart) return;
+
+    let segsFloat = this._srvRemAtSync !== undefined ? this._srvRemAtSync : (this._timerMinutos * 60);
+    if (this._timerActivo && this._localAtSync) {
+      const transcurrido = (Date.now() - this._localAtSync) / 1000;
+      segsFloat = Math.max(0, segsFloat - transcurrido);
+    }
+    const segs = Math.ceil(segsFloat);
+
+    const mm = String(Math.floor(segs / 60)).padStart(2, '0');
+    const ss = String(segs % 60).padStart(2, '0');
+    disp.textContent = `${mm}:${ss}`;
+
+    this.shadowRoot.querySelectorAll('.timer-preset-btn').forEach((b) => {
+      b.classList.toggle('active', parseInt(b.dataset.mins, 10) === this._timerMinutos);
+    });
+    this.shadowRoot.querySelectorAll('.timer-rep-btn').forEach((b) => {
+      b.classList.toggle('active', parseInt(b.dataset.etapas, 10) === this._timerTotalEtapas);
+    });
+
+    btnStart.textContent = this._timerActivo
+      ? `⏸ ${isEn ? 'PAUSE' : 'PAUSAR'}`
+      : `▶ ${isEn ? 'START' : 'INICIAR'}`;
+    btnStart.style.backgroundColor = this._timerActivo ? '#ff9800' : 'var(--success-color, #4caf50)';
+
+    if (btnReset) {
+      btnReset.textContent = `↺ ${isEn ? 'RESET' : 'REINICIAR'}`;
+    }
+
+    if (etapaTxt) {
+      etapaTxt.textContent = this._timerTotalEtapas > 1
+        ? `${isEn ? 'STAGE' : 'ETAPA'} ${this._timerEtapaActual} / ${this._timerTotalEtapas}`
+        : '';
+    }
+
+    const rowNotif = this.shadowRoot?.getElementById('timer-notify-row');
+    const selNotif = this.shadowRoot?.getElementById('sel-timer-notify');
+    const entObrador = this._hass?.states['sensor.receta_en_el_obrador'];
+    const entTimer = this._hass?.states['timer.porcentaje_panadero'];
+    const moviles = entObrador?.attributes?.moviles_notify || new Array();
+    const destinoActual = entTimer?.attributes?.destino_notify || '';
+
+    if (rowNotif && selNotif) {
+      if (moviles.length > 0) {
+        rowNotif.style.display = 'flex';
+        const cacheKey = moviles.join(',');
+        if (selNotif._cacheMoviles !== cacheKey) {
+          selNotif.innerHTML = '';
+          const optNone = document.createElement('option');
+          optNone.value = '';
+          optNone.textContent = isEn ? 'NONE (SCREEN ONLY)' : 'NINGUNO (SOLO PANTALLA)';
+          selNotif.appendChild(optNone);
+          moviles.forEach((m) => {
+            const opt = document.createElement('option');
+            opt.value = m;
+            opt.textContent = m.replace(/^mobile_app_/, '').replace(/_/g, ' ').toUpperCase();
+            selNotif.appendChild(opt);
+          });
+          selNotif._cacheMoviles = cacheKey;
+        }
+        if (this.shadowRoot.activeElement !== selNotif) {
+          selNotif.value = destinoActual;
+        }
+      } else {
+        rowNotif.style.display = 'none';
+      }
+    }
+  }
+
+  getCardSize() { return 8; }
   getGridOptions() { return { columns: 12, min_columns: 6 }; }
 }
 if (!customElements.get('porcentaje-panadero-info-card')) {
@@ -344,11 +817,11 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
     const style = document.createElement('style');
     style.textContent = `
       ha-card { padding: 16px; font-family: var(--paper-font-body1_-_font-family, inherit); border-radius: var(--ha-card-border-radius, 16px); }
-      .sub-seccion { border-left: 4px solid var(--primary-color, #ff9800); padding-left: 12px; margin: 20px 0 12px 0; font-size: 13px; font-weight: bold; color: var(--primary-text-color); text-transform: uppercase; letter-spacing: 0.5px; }
+      .sub-seccion { border-left: 3px solid #ff9800; padding-left: 10px; margin: 20px 0 12px 0; font-size: 14px; font-weight: bold; color: #ff9800; text-transform: uppercase; letter-spacing: 0.5px; }
       .sub-seccion:first-of-type { margin-top: 0; }
-      .receta-activa-label { font-size: 13px; font-weight: bold; color: var(--accent-color, #ff9800); margin: 4px 0 14px 16px; text-transform: uppercase; display: block; letter-spacing: 0.5px; }
-      .receta-vacia-label { font-size: 13px; font-weight: bold; color: var(--secondary-text-color, #727272); margin: 4px 0 14px 16px; text-transform: uppercase; display: block; letter-spacing: 0.5px; opacity: 0.8; }
-      .divider { height: 1px; background-color: var(--divider-color, rgba(0,0,0,0.1)); margin: 16px 0; width: 100%; }
+      .receta-activa-label { font-size: 13px; font-weight: bold; color: var(--primary-text-color); margin-top: 4px; text-transform: uppercase; display: block; letter-spacing: 0.5px; }
+      .receta-vacia-label { font-size: 12px; font-weight: normal; color: var(--secondary-text-color); margin-top: 4px; text-transform: uppercase; display: block; letter-spacing: 0.5px; opacity: 0.85; }
+	  .divider { height: 1px; background-color: var(--divider-color, rgba(0,0,0,0.1)); margin: 16px 0; width: 100%; }
       .fila-inline { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; width: 100%; box-sizing: border-box; }
       .input-text-pan { flex: 1; height: 36px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--divider-color, #ccc); background-color: var(--card-background-color, #fff); color: var(--primary-text-color); font-size: 14px; box-sizing: border-box; }
       .btn-guardar, .btn-eliminar, .btn-gestion-bloque button, .btn-ancho-pan { height: 36px; font-size: 12px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; color: white; white-space: nowrap; transition: all 0.2s ease; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -410,21 +883,23 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
         <div class="fila-inline"><input type="text" class="input-text-pan" id="input-formula-nueva" placeholder="${isEn ? 'Formula name...' : 'Nombre de la fórmula...'}" value="${escapeHtml(valFormulaNueva)}"><button class="btn-guardar" id="btn-guardar-formula-nueva"> 💾 ${isEn ? 'SAVE' : 'GUARDAR'}</button></div>
         <div class="divider"></div>
 
-        <div class="sub-seccion" style="border-left-color: #2196f3;">${isEn ? 'CURRENT FORMULA MANAGEMENT' : 'GESTIÓN DE FÓRMULA SELECCIONADA'}</div>
+        <div class="sub-seccion">
+          <div>${isEn ? 'CURRENT FORMULA MANAGEMENT' : 'GESTIÓN DE FÓRMULA SELECCIONADA'}</div>
+          <span id="receta-actual-cargada" class="receta-vacia-label">---</span>
+        </div>
         <select id="select-formula-panel"></select>
-        <span id="receta-actual-cargada">---</span>
         <div class="btn-gestion-bloque">
           <button style="background-color: #2196f3;" id="btn-actualizar-formula"> 💾 ${isEn ? 'UPDATE' : 'ACTUALIZAR'}</button>
           <button style="background-color: var(--error-color, #db4437);" id="btn-eliminar-formula"> ❌ ${isEn ? 'DELETE' : 'ELIMINAR'}</button>
         </div>
         <div class="divider"></div>
 
-        <div class="sub-seccion" style="border-left-color: #ef6c00;">${isEn ? 'EXPORT SELECTED FORMULA TO PDF' : 'EXPORTAR FÓRMULA SELECCIONADA EN PDF'}</div>
+        <div class="sub-seccion">${isEn ? 'EXPORT SELECTED FORMULA TO PDF' : 'EXPORTAR FÓRMULA SELECCIONADA EN PDF'}</div>
         <button class="btn-ancho-pan" style="background-color: #ef6c00;" id="btn-descargar-pdf">📄 ${isEn ? 'DOWNLOAD (PDF)' : 'DESCARGAR (PDF)'}</button>
         <div id="feedback-pdf-panel" class="feedback-backup"></div>
         <div class="divider"></div>
 
-        <div class="sub-seccion" style="border-left-color: #9c27b0;">${isEn ? 'BACKUP (JSON)' : 'COPIA DE SEGURIDAD (JSON)'}</div>
+        <div class="sub-seccion">${isEn ? 'BACKUP (JSON)' : 'COPIA DE SEGURIDAD (JSON)'}</div>
         <div class="btn-gestion-bloque">
           <button style="background-color: #607d8b;" id="btn-exportar-json">📤 ${isEn ? 'EXPORT FORMULA' : 'EXPORTAR FÓRMULA'}</button>
           <button style="background-color: #5c6bc0;" id="btn-exportar-todas-json">📦 ${isEn ? 'EXPORT ALL' : 'EXPORTAR TODAS'}</button>
@@ -434,16 +909,16 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
         <div id="feedback-backup-panel" class="feedback-backup"></div>
         <div class="divider"></div>
 
-        <div class="sub-seccion" style="border-left-color: var(--success-color, #4caf50);">${isEn ? 'REGISTER FLOUR IN DATABASE' : 'REGISTRAR HARINA EN LA BASE DE DATOS'}</div>
+        <div class="sub-seccion">${isEn ? 'REGISTER FLOUR IN DATABASE' : 'REGISTRAR HARINA EN LA BASE DE DATOS'}</div>
         <div class="fila-inline"><input type="text" class="input-text-pan" id="input-harina-nueva" placeholder="${isEn ? 'Brand / Type...' : 'Marca / Tipo de harina...'}" value="${escapeHtml(valHarinaNueva)}"><button class="btn-guardar" id="btn-anadir-harina"> 💾 ${isEn ? 'SAVE' : 'GUARDAR'}</button></div>
         <div class="divider"></div>
 
-        <div class="sub-seccion" style="border-left-color: var(--error-color, #db4437);">${isEn ? 'DELETE FLOUR FROM DATABASE' : 'ELIMINAR HARINA DE LA BASE DE DATOS'}</div>
+        <div class="sub-seccion">${isEn ? 'DELETE FLOUR FROM DATABASE' : 'ELIMINAR HARINA DE LA BASE DE DATOS'}</div>
         <select id="select-retirar-harina"></select>
         <button class="btn-eliminar" style="width: 100%; margin-top: 4px;" id="btn-eliminar-harina-inv">❌ ${isEn ? 'DELETE SELECTED' : 'ELIMINAR HARINA SELECCIONADA'}</button>
         <div class="divider"></div>
 
-        <div class="sub-seccion" style="border-left-color: #b71c1c;">${isEn ? 'FORMULA DATABASE RESET' : 'RESTAURAR BASE DE DATOS DE FÓRMULAS'}</div>
+        <div class="sub-seccion">${isEn ? 'FORMULA DATABASE RESET' : 'RESTAURAR BASE DE DATOS DE FÓRMULAS'}</div>
         <button class="btn-ancho-pan" style="background-color: #455a64;" id="btn-reset-db-pedir">🔄 ${isEn ? 'RESTORE FACTORY FORMULAS' : 'RESTAURAR FÓRMULAS DE FÁBRICA'}</button>
         <div id="caja-confirmar-reset-db" class="aviso-reset-box">
           <div class="aviso-reset-titulo">${isEn ? '⚠️ WARNING: THIS ACTION CANNOT BE UNDONE' : '⚠️ ATENCIÓN: ESTA ACCIÓN NO SE PUEDE DESHACER'}</div>
@@ -916,8 +1391,14 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
       if (par[2] > 0) lineas.push({ text: `  - ${par[0]} (${par[1]}%): ${par[2]} g`, size: 10, bold: false });
     });
 
+    const pSrvPdf = sensorFormula?.attributes?.piezas_estado;
     lineas.push({ text: ' ', size: 6, bold: false });
     lineas.push({ text: `${isEn ? 'CONSOLIDATED TOTAL WEIGHT' : 'PESO NETO TOTAL DE LA MASA'}: ${masaObjetivo} g`, size: 11, bold: true });
+    if (pSrvPdf?.modo_piezas) {
+      const nP = Number(pSrvPdf.num_piezas) || 1;
+      const wP = Number(pSrvPdf.peso_pieza) || 1000;
+      lineas.push({ text: `${isEn ? 'PIECES / UNIT WEIGHT' : 'PIEZAS / PESO UNIDAD'}: ${nP} x ${wP} g`, size: 10, bold: true });
+    }
 
     if (notas !== '' && notas !== 'unknown' && notas !== 'unavailable') {
       lineas.push({ text: ' ', size: 10, bold: false });
@@ -1021,16 +1502,25 @@ class PorcentajePanaderoControlPanelCard extends HTMLElement {
 
     const bytes = new Uint8Array(pdf.length);
     for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;
-    const blob = new Blob([bytes], { type: 'application/pdf' });
-    const url = URL.createObjectURL(blob);
     const nombrePdf = titulo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'receta_panadera';
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${nombrePdf}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const nombreArchivo = `${nombrePdf}.pdf`;
+
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    const b64 = btoa(bin);
+
+    this._hass.callService('porcentaje_panadero', 'preparar_pdf', {
+      filename: nombreArchivo,
+      data_b64: b64
+    }).then(() => {
+      const urlReal = `/api/porcentaje_panadero/pdf/${encodeURIComponent(nombreArchivo)}?t=${Date.now()}`;
+      const a = document.createElement('a');
+      a.href = urlReal;
+      a.download = nombreArchivo;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
   }
 
   getCardSize() { return 14; }
@@ -1067,20 +1557,23 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
       'ha-card { padding: 16px; font-family: var(--paper-font-body1_-_font-family, inherit); box-sizing: border-box; }',
       '.main-title { font-size: 16px; font-weight: bold; color: var(--primary-text-color); display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }',
       '.main-title ha-icon { color: var(--error-color, #db4437); }',
-      '.section-divider { border-top: 1px solid var(--divider-color, #e0e0e0); margin: 20px 0 12px 0; padding-top: 12px; font-size: 13px !important; font-weight: bold; color: var(--primary-color); letter-spacing: 1px; text-transform: uppercase; }',
-      '.section-divider:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }',
+      '.section-divider { border-top: 1px solid var(--divider-color, #e0e0e0); margin: 20px 0 12px 0; padding-top: 12px; font-size: 14px !important; font-weight: bold; color: var(--primary-color); letter-spacing: 0.5px; text-transform: uppercase; }',
+      '.section-head-bar { border-left: 3px solid currentColor; padding-left: 10px; }',
+	  '.section-divider:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }',
       '.tile-row { display: flex; justify-content: space-between; align-items: center; padding: 12px; margin-bottom: 8px; border-radius: 12px; background-color: var(--card-background-color, #fff); border: 1px solid var(--divider-color, rgba(0,0,0,0.1)); gap: 12px; }',
-      '.tile-row-resultado { background-color: rgba(33, 150, 243, 0.08); border: 1px solid rgba(33, 150, 243, 0.35); }',
+      '.tile-row-stack { flex-direction: column; align-items: stretch; gap: 8px; }',
+      '.tile-bottom-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; }',
+      '.tile-row-resultado { background-color: rgba(33, 150, 243, 0.08); border: 1px solid rgba(33, 150, 243, 0.35); margin-top: 4px; }',
       '.tile-row-select { flex-direction: column; align-items: flex-start; gap: 6px; }',
       '.tile-info { flex: 1; display: flex; flex-direction: column; min-width: 0; }',
-      '.tile-name { font-size: 14px; font-weight: 500; color: var(--secondary-text-color); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
-      '.tile-state { font-size: 1.2rem; font-weight: bold; color: var(--primary-text-color); margin-top: 2px; }',
-      '.tile-control { width: 40%; display: flex; align-items: center; gap: 6px; }',
+      '.tile-name { font-size: 13px; font-weight: 500; color: var(--secondary-text-color); text-transform: uppercase; line-height: 1.3; }',
+      '.tile-state { font-size: 1.2rem; font-weight: bold; color: var(--primary-text-color); }',
+      '.tile-control { width: 52%; display: flex; align-items: center; gap: 6px; }',
       '.custom-slider-input { flex: 1; height: 20px; display: block !important; opacity: 1 !important; visibility: visible !important; cursor: pointer; min-width: 0; }',
       '.btn-step { background-color: var(--secondary-background-color, #eee); color: var(--primary-text-color); border: none; width: 26px; height: 26px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; flex-shrink: 0; }',
       '.btn-step:active { background-color: var(--divider-color, #ccc); }',
       '.tile-select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--divider-color, #ccc); background-color: var(--card-background-color, #fff); color: var(--primary-text-color); font-size: 14px; font-weight: bold; cursor: pointer; box-sizing: border-box; }',
-      '.badge-status { font-size: 13px; font-weight: bold; color: var(--primary-color); text-transform: uppercase; }',
+      '.badge-status { font-size: 13px; font-weight: bold; color: var(--primary-color); text-transform: uppercase; white-space: nowrap; }',
       '.color-primary { color: #2196f3 !important; }',
       '.ingrediente-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--divider-color, #e0e0e0); font-size: 14px; }',
       '.ingrediente-nombre { font-weight: 500; }',
@@ -1109,38 +1602,40 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
 
     if (!this._htmlInyectado) {
       const titleYaml = this.config && this.config.title ? '<div style="font-size: 24px; font-weight: normal; color: var(--primary-text-color); margin-bottom: 16px; padding: 4px 0 12px 0;">' + escapeHtml(this.config.title) + '</div>' : '';
-      const secAgua = isEn ? 'MIXING WATER TEMPERATURE' : 'TEMPERATURA AGUA AMASADO';
+      const secAgua = isEn ? 'MIXING WATER TEMP. CALCULATION' : 'CÁLCULO TEMPERATURA AGUA AMASADO';
       const secLevado = isEn ? 'PROOFING TEMPERATURE' : 'TEMPERATURA DE LEVADO';
       const secFermentacion = isEn ? 'PROOFING TIME' : 'TIEMPO DE FERMENTACIÓN';
-      const subFermentacion = isEn ? '(Formula yeast amount + Proofing temperature)' : '(Cantidad de levadura de la fórmula + Temperatura de levado)';
+      const subFermentacion = isEn ? '(FORMULA YEAST + PROOFING TEMPERATURE)' : '(LEVADURA DE LA FÓRMULA + TEMPERATURA DE LEVADO)';
       const lblCalc = isEn ? 'CALCULATED' : 'CÁLCULO';
       const lblEstTime = isEn ? 'ESTIMATED PROOFING TIME' : 'TIEMPO ESTIMADO DE LEVADO';
       const lblReadyTime = isEn ? 'APPROX READY TIME' : 'HORA APROXIMADA DE MASA LISTA';
 
       this.content.innerHTML = [
         titleYaml,
-        '<div class="section-divider"><span>' + secAgua + '</span></div>',
+        '<div class="section-divider"><div class="section-head-bar">' + secAgua + '</div></div>',
+        '<div id="contenedor-masa"></div>',
+        '<div id="contenedor-ambiente-agua"></div>',
+        '<div id="contenedor-harina"></div>',
+        '<div id="contenedor-prefermento"></div>',
+        '<div id="contenedor-amasadora"></div>',
         '<div class="tile-row tile-row-resultado">',
         '  <div class="tile-info">',
         '    <span class="tile-state color-primary" style="margin-top: 0; font-size: 1.35rem;"><span id="val-agua-ideal-termica">---</span> °C</span>',
         '  </div>',
         '  <div class="badge-status color-primary">' + lblCalc + '</div>',
         '</div>',
-        '<div id="contenedor-masa"></div>',
-        '<div id="contenedor-ambiente-agua"></div>',
-        '<div id="contenedor-harina"></div>',
-        '<div id="contenedor-prefermento"></div>',
-        '<div id="contenedor-amasadora"></div>',
-        '<div class="section-divider"><span>' + secLevado + '</span></div>',
+        '<div class="section-divider"><div class="section-head-bar">' + secLevado + '</div></div>',
         '<div id="contenedor-origen-select"></div>',
         '<div id="contenedor-ambiente-levado"></div>',
         '<div class="section-divider" style="color: #ff9800;">',
-        '  <div>' + secFermentacion + '</div>',
-        '  <div style="font-size: 12px; font-weight: normal; color: var(--primary-text-color); text-transform: none; letter-spacing: 0; margin-top: 4px; opacity: 0.85;">' + subFermentacion + '</div>',
+        '  <div class="section-head-bar">',
+        '    <div>' + secFermentacion + '</div>',
+        '    <div style="font-size: 12px; font-weight: normal; color: var(--primary-text-color); text-transform: none; letter-spacing: 0; margin-top: 4px; opacity: 0.85;">' + subFermentacion + '</div>',
+        '  </div>',
         '</div>',
-        '<div class="ingrediente-row"><span class="ingrediente-nombre">' + lblEstTime + '</span><span class="ingrediente-gramos" id="val-tiempo-levado">---</span></div>',
+        '<div class="ingrediente-row" style="border-bottom: none;"><span class="ingrediente-nombre">' + lblEstTime + '</span><span class="ingrediente-gramos" id="val-tiempo-levado">---</span></div>',
         '<div class="ingrediente-row" style="border-bottom: none;"><span class="ingrediente-nombre">' + lblReadyTime + '</span><span class="ingrediente-gramos" style="color: var(--success-color, #4caf50);" id="val-hora-fin">---</span></div>'
-      ].join('');
+	  ].join('');
       
       this._htmlInyectado = true;
     }
@@ -1185,7 +1680,7 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
       const entState = this._hass.states[entidad];
       if (!entState) { targetDiv.style.display = 'none'; return; }
       
-      const opciones = entState.attributes['options'] || [];
+      const opciones = entState.attributes['options'] || new Array();
       const valorSeleccionado = entState.state || '---';
       const selectExistente = targetDiv.querySelector('.tile-select');
       const opcionesStringActual = opciones.join(',');
@@ -1236,16 +1731,19 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
       
       if (!sliderExistente) {
         targetDiv.innerHTML = [
-          '<div class="tile-row">',
-          '  <div class="tile-info"><span class="tile-name">' + escapeHtml(nombre) + '</span><span class="tile-state">' + val + sufijo + '</span></div>',
-          '  <div class="tile-control">',
-          '    <button class="btn-step btn-minus">−</button>',
-          '    <input type="range" class="custom-slider-input" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '">',
-          '    <button class="btn-step btn-plus">+</button>',
+          '<div class="tile-row tile-row-stack">',
+          '  <span class="tile-name">' + escapeHtml(nombre) + '</span>',
+          '  <div class="tile-bottom-row">',
+          '    <div class="tile-info"><span class="tile-state">' + val + sufijo + '</span></div>',
+          '    <div class="tile-control">',
+          '      <button class="btn-step btn-minus">−</button>',
+          '      <input type="range" class="custom-slider-input" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '">',
+          '      <button class="btn-step btn-plus">+</button>',
+          '    </div>',
           '  </div>',
           '</div>'
         ].join('');
-        
+
         const inputEl = targetDiv.querySelector('.custom-slider-input');
         const stateEl = targetDiv.querySelector('.tile-state');
         
@@ -1339,11 +1837,11 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
       }
     };
 
-    actualizarSliderFila('contenedor-masa', isEn ? 'DOUGH TEMP.' : 'TEMP. MASA', 'number.temperatura_objetivo_masa');
+    actualizarSliderFila('contenedor-masa', isEn ? 'FINAL DOUGH TEMPERATURE' : 'TEMPERATURA FINAL DE LA MASA', 'number.temperatura_objetivo_masa');
 
     const divAmbAgua = this.shadowRoot.getElementById('contenedor-ambiente-agua');
     if (divAmbAgua) {
-      const lblAmb = isEn ? 'AMBIENT TEMP.' : 'TEMP. AMBIENTE';
+      const lblAmb = isEn ? 'AMBIENT TEMPERATURE' : 'TEMPERATURA AMBIENTE';
       if (!sensorFisico) {
         divAmbAgua.style.display = 'block';
         actualizarSliderFila('contenedor-ambiente-agua', lblAmb, 'number.temperatura_ambiente');
@@ -1352,27 +1850,30 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
         const tAmbSens = this._hass.states['sensor.temperatura_real']?.state || '0';
         const lblSens = isEn ? 'PHYSICAL SENSOR' : 'SENSOR FÍSICO';
         divAmbAgua.innerHTML = [
-          '<div class="tile-row">',
-          '  <div class="tile-info"><span class="tile-name">' + lblAmb + ' <span class="badge-control badge-activo">SENSOR</span></span><span class="tile-state">' + tAmbSens + ' °C</span></div>',
-          '  <div class="badge-status">' + lblSens + '</div>',
+          '<div class="tile-row tile-row-stack">',
+          '  <span class="tile-name">' + lblAmb + ' <span class="badge-control badge-activo">SENSOR</span></span>',
+          '  <div class="tile-bottom-row">',
+          '    <div class="tile-info"><span class="tile-state">' + tAmbSens + ' °C</span></div>',
+          '    <div class="badge-status">' + lblSens + '</div>',
+          '  </div>',
           '</div>'
         ].join('');
       }
     }
 
-    actualizarSliderFila('contenedor-harina', isEn ? 'FLOUR TEMP.' : 'TEMP. HARINA', 'number.temperatura_harina');
+    actualizarSliderFila('contenedor-harina', isEn ? 'FLOUR TEMPERATURE' : 'TEMPERATURA DE LA HARINA', 'number.temperatura_harina');
 
     const divPref = this.shadowRoot.getElementById('contenedor-prefermento');
     if (divPref) {
       if (pctPrefermento > 0) {
         divPref.style.display = 'block';
-        actualizarSliderFila('contenedor-prefermento', isEn ? 'PREFERMENT TEMP.' : 'TEMP. PREFERMENTO', 'number.temperatura_prefermento');
+        actualizarSliderFila('contenedor-prefermento', isEn ? 'PREFERMENT TEMPERATURE' : 'TEMPERATURA DEL PREFERMENTO', 'number.temperatura_prefermento');
       } else {
         divPref.style.display = 'none';
       }
     }
 
-    actualizarSliderFila('contenedor-amasadora', isEn ? 'MIXER TEMP.' : 'TEMP. AMASADORA', 'number.temperatura_friccion_amasadora');
+    actualizarSliderFila('contenedor-amasadora', isEn ? 'MIXER FRICTION TEMPERATURE' : 'TEMPERATURA FRICCIÓN AMASADORA', 'number.temperatura_friccion_amasadora');
 
     const divOrigen = this.shadowRoot.getElementById('contenedor-origen-select');
     if (divOrigen) {
@@ -1387,16 +1888,20 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
 
     const divAmbLevado = this.shadowRoot.getElementById('contenedor-ambiente-levado');
     if (divAmbLevado) {
-      const lblAmb = isEn ? 'AMBIENT TEMP.' : 'TEMP. AMBIENTE';
+      const lblAmb = isEn ? 'AMBIENT TEMPERATURE' : 'TEMPERATURA AMBIENTE';
+
       if (sensorFisico) {
         divAmbLevado.style.display = 'block';
         if (origenLevado === 'Sensor Físico') {
           const tReal = this._hass.states['sensor.temperatura_real']?.state || '0';
           const lblReal = isEn ? 'REAL READING' : 'LECTURA REAL';
           divAmbLevado.innerHTML = [
-            '<div class="tile-row">',
-            '  <div class="tile-info"><span class="tile-name">' + lblAmb + ' <span class="badge-control badge-activo">SENSOR</span></span><span class="tile-state">' + tReal + ' °C</span></div>',
-            '  <div class="badge-status">' + lblReal + '</div>',
+            '<div class="tile-row tile-row-stack">',
+            '  <span class="tile-name">' + lblAmb + ' <span class="badge-control badge-activo">SENSOR</span></span>',
+            '  <div class="tile-bottom-row">',
+            '    <div class="tile-info"><span class="tile-state">' + tReal + ' °C</span></div>',
+            '    <div class="badge-status">' + lblReal + '</div>',
+            '  </div>',
             '</div>'
           ].join('');
         } else if (origenLevado === 'Manual (Slider)') {
@@ -1408,6 +1913,7 @@ class PorcentajePanaderoControlTermicoCard extends HTMLElement {
       }
     }
   }
+  
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 12, min_columns: 6 }; }
 }
@@ -1424,6 +1930,9 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
     super(); 
     this.attachShadow({ mode: 'open' }); 
     this._htmlInyectado = false;
+    this._modoPiezas = false;
+    this._numPiezas = 1;
+    this._pesoPieza = 1000;
   }
   
   set hass(hass) { 
@@ -1461,11 +1970,9 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
     const style = document.createElement('style');
     style.textContent = `
       ha-card { padding: 16px; font-family: var(--paper-font-body1_-_font-family, inherit); box-sizing: border-box; }
-      
       .section-divider { border-top: 1px solid var(--divider-color, #e0e0e0); margin: 20px 0 12px 0; padding-top: 12px; font-size: 13px !important; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
       .section-divider:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
       .section-divider ha-icon { color: inherit; }
-      
       .tile-row { display: flex; justify-content: space-between; align-items: center; padding: 12px; margin-bottom: 8px; border-radius: 12px; background-color: var(--card-background-color, #fff); border: 1px solid var(--divider-color, rgba(0,0,0,0.1)); gap: 12px; }
       .tile-row-select { flex-direction: column; align-items: flex-start; gap: 6px; }
       .tile-row-harina-combo { flex-direction: column; align-items: stretch; gap: 10px; }
@@ -1482,33 +1989,39 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
       .badge-status { font-size: 13px; font-weight: bold; text-transform: uppercase; }
       .btn-tile-action { color: white; border: none; padding: 10px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px; text-transform: uppercase; transition: opacity 0.1s ease; }
       .btn-tile-action:active { opacity: 0.8; }
-      
       .color-green { color: #4caf50 !important; }
       .color-orange { color: #ff9800 !important; }
       .color-primary { color: #2196f3 !important; }
       .color-indigo { color: #3f51b5 !important; }
       .color-deep-orange { color: #ff5722 !important; }
-      
       .btn-primary { background-color: #2196f3; }
       .btn-indigo { background-color: #3f51b5; }
       .btn-deep-orange { background-color: #ff5722; }
-      
       .badge-primary { color: #2196f3; }
       .badge-indigo { color: #3f51b5; }
-      
       .slider-green { accent-color: #4caf50 !important; }
       .slider-orange { accent-color: #ff9800 !important; }
       .slider-primary { accent-color: #2196f3 !important; }
       .slider-indigo { accent-color: #3f51b5 !important; }
       .slider-deep-orange { accent-color: #ff5722 !important; }
-      
       .switch-toggle { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
       .switch-toggle input { opacity: 0; width: 0; height: 0; }
       .switch-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--secondary-background-color, #ccc); transition: .2s; border-radius: 24px; }
       .switch-slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .2s; border-radius: 50%; }
       input:checked + .switch-slider { background-color: #ff5722; }
       input:checked + .switch-slider:before { transform: translateX(20px); }
+      .tile-subtitulo { font-size: 12px; font-weight: normal; color: var(--primary-text-color); text-transform: none; letter-spacing: 0; margin-top: 4px; opacity: 0.85; line-height: 1.35; }
+      .masa-mode-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+      .masa-seg { display: inline-flex; background: var(--secondary-background-color, #eee); border: 1px solid var(--divider-color, #ccc); border-radius: 999px; padding: 2px; }
+      .masa-seg-btn { border: none; background: transparent; color: var(--secondary-text-color); font-size: 11px; font-weight: bold; padding: 4px 10px; border-radius: 999px; cursor: pointer; text-transform: uppercase; transition: all 0.15s ease; }
+      .masa-seg-btn.active { background: #4caf50; color: #fff; }
+      .piezas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+      .pieza-box { display: flex; flex-direction: column; gap: 4px; background: var(--secondary-background-color, rgba(0,0,0,0.03)); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--divider-color, rgba(0,0,0,0.08)); }
+      .pieza-lbl { font-size: 11px; font-weight: bold; color: var(--secondary-text-color); text-transform: uppercase; }
+      .pieza-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+      .pieza-inp { width: 100%; min-width: 0; text-align: center; border: 1px solid var(--divider-color, #ccc); border-radius: 6px; background: var(--card-background-color, #fff); color: var(--primary-text-color); font-size: 15px; font-weight: bold; height: 28px; box-sizing: border-box; }
     `;
+	
     const card = document.createElement('ha-card'); 
     this.content = document.createElement('div');
     card.appendChild(this.content); 
@@ -1626,7 +2139,7 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
       targetDiv.style.display = 'block';
     };
 
-    const actualizarSliderFila = (contenedorId, nombre, entidad, sufijo = '%', manualStep = null, claseColorSlider = 'slider-orange') => {
+    const actualizarSliderFila = (contenedorId, nombre, entidad, sufijo = '%', manualStep = null, claseColorSlider = 'slider-orange', subtitulo = '') => {
       const targetDiv = this.shadowRoot.getElementById(contenedorId);
       if (!targetDiv) return;
       
@@ -1639,11 +2152,12 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
       const step = manualStep !== null ? manualStep : (entState.attributes.step !== undefined ? entState.attributes.step : 1);
       
       const sliderExistente = targetDiv.querySelector('.custom-slider-input');
+      const subHtml = subtitulo ? `<span class="tile-subtitulo">${escapeHtml(subtitulo)}</span>` : '';
       
       if (!sliderExistente) {
         targetDiv.innerHTML = `
           <div class="tile-row">
-            <div class="tile-info"><span class="tile-name">${escapeHtml(nombre)}</span><span class="tile-state">${val} ${sufijo}</span></div>
+            <div class="tile-info"><span class="tile-name">${escapeHtml(nombre)}</span><span class="tile-state">${val} ${sufijo}</span>${subHtml}</div>
             <div class="tile-control">
               <button class="btn-step btn-minus">−</button>
               <input type="range" class="custom-slider-input ${claseColorSlider}" min="${min}" max="${max}" step="${step}" value="${val}">
@@ -1743,7 +2257,6 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
           if (stateEl) stateEl.textContent = `${val} ${sufijo}`;
         }
       }
-
     };
 
     const actualizarHarinaCombo = (contenedorId, etiquetaPlaceholder, entidadSelect, entidadNumber, claseColorSlider = 'slider-orange') => {
@@ -1909,7 +2422,216 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
       targetDiv.style.display = 'block';
     };
 
-    actualizarSliderFila('slider-masa-objetivo', isEn ? 'TOTAL DOUGH WEIGHT' : 'CANTIDAD DE MASA', 'number.masa_final_objetivo', 'g', 10, 'slider-green');
+    const divMasa = this.shadowRoot.getElementById('slider-masa-objetivo');
+    if (divMasa) {
+      const entMasa = this._hass.states['number.masa_final_objetivo'];
+      const valMasa = entMasa ? parseFloat(entMasa.state || 1000) : 1000;
+      const minMasa = entMasa?.attributes?.min ?? 100;
+      const maxMasa = entMasa?.attributes?.max ?? 50000;
+
+      const pSrv = this._hass.states['sensor.receta_en_el_obrador']?.attributes?.piezas_estado;
+      if (pSrv && divMasa.querySelector('#inp-num-piezas') !== this.shadowRoot.activeElement && divMasa.querySelector('#inp-peso-pieza') !== this.shadowRoot.activeElement) {
+        this._modoPiezas = Boolean(pSrv.modo_piezas);
+        this._numPiezas = Number(pSrv.num_piezas) || 1;
+        this._pesoPieza = Number(pSrv.peso_pieza) || 1000;
+        const iP = divMasa.querySelector('#inp-num-piezas');
+        const iW = divMasa.querySelector('#inp-peso-pieza');
+        if (iP) iP.value = this._numPiezas;
+        if (iW) iW.value = this._pesoPieza;
+      }
+
+      if (!divMasa._initModoPiezas) {
+        divMasa._initModoPiezas = true;
+        const row = document.createElement('div');
+        row.className = 'tile-row';
+        row.style.flexDirection = 'column';
+        row.style.alignItems = 'stretch';
+
+        const topBar = document.createElement('div');
+        topBar.className = 'masa-mode-bar';
+
+        const infoBox = document.createElement('div');
+        infoBox.className = 'tile-info';
+        const lblName = document.createElement('span');
+        lblName.className = 'tile-name';
+        lblName.textContent = isEn ? 'TOTAL DOUGH WEIGHT' : 'CANTIDAD DE MASA';
+        const lblState = document.createElement('span');
+        lblState.className = 'tile-state';
+        lblState.id = 'masa-total-display';
+        infoBox.append(lblName, lblState);
+
+        const seg = document.createElement('div');
+        seg.className = 'masa-seg';
+        const btnTotal = document.createElement('button');
+        btnTotal.type = 'button';
+        btnTotal.className = 'masa-seg-btn active';
+        btnTotal.id = 'btn-masa-total';
+        btnTotal.textContent = isEn ? 'Total (g)' : 'Total (g)';
+
+        const btnPiezas = document.createElement('button');
+        btnPiezas.type = 'button';
+        btnPiezas.className = 'masa-seg-btn';
+        btnPiezas.id = 'btn-masa-piezas';
+        btnPiezas.textContent = isEn ? 'Pieces × Wt' : 'Piezas × Peso';
+
+        seg.append(btnTotal, btnPiezas);
+        topBar.append(infoBox, seg);
+
+        const ctrlSlider = document.createElement('div');
+        ctrlSlider.className = 'tile-control';
+        ctrlSlider.id = 'box-masa-slider';
+        ctrlSlider.style.width = '100%';
+
+        const btnMenos = document.createElement('button');
+        btnMenos.className = 'btn-step';
+        btnMenos.textContent = '−';
+
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.className = 'custom-slider-input slider-green';
+        slider.id = 'inp-masa-slider';
+        slider.min = minMasa;
+        slider.max = maxMasa;
+        slider.step = 10;
+        slider.value = valMasa;
+
+        const btnMas = document.createElement('button');
+        btnMas.className = 'btn-step';
+        btnMas.textContent = '+';
+
+        ctrlSlider.append(btnMenos, slider, btnMas);
+
+        const boxPiezas = document.createElement('div');
+        boxPiezas.className = 'piezas-grid';
+        boxPiezas.id = 'box-masa-piezas';
+        boxPiezas.style.display = 'none';
+
+        const crearCajaNum = (titulo, valInicial, idInp) => {
+          const box = document.createElement('div');
+          box.className = 'pieza-box';
+          const lbl = document.createElement('span');
+          lbl.className = 'pieza-lbl';
+          lbl.textContent = titulo;
+          const inp = document.createElement('input');
+          inp.type = 'number';
+          inp.className = 'pieza-inp';
+          inp.id = idInp;
+          inp.min = 1;
+          inp.value = valInicial;
+          box.append(lbl, inp);
+          return { box, inp };
+        };
+
+        const cPiezas = crearCajaNum(isEn ? 'Pieces' : 'Piezas', this._numPiezas, 'inp-num-piezas');
+        const cPeso = crearCajaNum(isEn ? 'Unit weight (g)' : 'Peso unidad (g)', this._pesoPieza, 'inp-peso-pieza');
+        boxPiezas.append(cPiezas.box, cPeso.box);
+
+        row.append(topBar, ctrlSlider, boxPiezas);
+        divMasa.innerHTML = '';
+        divMasa.appendChild(row);
+
+        const enviarMasa = (v) => {
+          const clamped = Math.min(maxMasa, Math.max(minMasa, Math.round(v)));
+          slider.value = clamped;
+          const d = divMasa.querySelector('#masa-total-display');
+          if (d && !this._modoPiezas) d.textContent = `${clamped} g`;
+          this._hass.callService('number', 'set_value', { entity_id: 'number.masa_final_objetivo', value: clamped });
+        };
+
+        slider.addEventListener('input', (e) => enviarMasa(parseFloat(e.target.value)));
+
+        const bindMasaHold = (btn, delta) => {
+          let tStart = null, iv = null, held = false, lastSend = 0;
+          const stop = () => {
+            clearTimeout(tStart);
+            clearInterval(iv);
+            if (held) {
+              slider.dataset.bloqueadoHasta = Date.now() + 500;
+              enviarMasa(parseFloat(slider.value));
+              held = false;
+            } else {
+              delete slider.dataset.bloqueadoHasta;
+            }
+          };
+          const stepFn = () => {
+            const nxt = Math.min(maxMasa, Math.max(minMasa, Math.round(parseFloat(slider.value) + delta)));
+            slider.value = nxt;
+            const d = divMasa.querySelector('#masa-total-display');
+            if (d && !this._modoPiezas) d.textContent = `${nxt} g`;
+            if (Date.now() - lastSend > 250) {
+              lastSend = Date.now();
+              this._hass.callService('number', 'set_value', { entity_id: 'number.masa_final_objetivo', value: nxt });
+            }
+          };
+          btn.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            held = false;
+            slider.dataset.bloqueadoHasta = Date.now() + 60000;
+            tStart = setTimeout(() => { held = true; stepFn(); iv = setInterval(stepFn, 90); }, 350);
+          });
+          btn.addEventListener('pointerup', stop);
+          btn.addEventListener('pointerleave', stop);
+          btn.addEventListener('pointercancel', stop);
+          btn.addEventListener('click', () => {
+            if (!held) {
+              slider.dataset.bloqueadoHasta = Date.now() + 400;
+              enviarMasa(parseFloat(slider.value) + delta);
+            }
+          });
+        };
+
+        bindMasaHold(btnMenos, -10);
+        bindMasaHold(btnMas, 10);
+
+     const enviarPiezasServidor = () => {
+       this._hass.callService('porcentaje_panadero', 'configurar_piezas', {
+         modo_piezas: this._modoPiezas,
+         num_piezas: this._numPiezas,
+         peso_pieza: this._pesoPieza
+       });
+     };
+
+     const recalcularDesdePiezas = () => {
+       this._numPiezas = Math.max(1, parseInt(cPiezas.inp.value, 10) || 1);
+       this._pesoPieza = Math.max(1, parseInt(cPeso.inp.value, 10) || 1);
+       enviarMasa(this._numPiezas * this._pesoPieza);
+       enviarPiezasServidor();
+     };
+
+     cPiezas.inp.addEventListener('input', recalcularDesdePiezas);
+     cPeso.inp.addEventListener('input', recalcularDesdePiezas);
+
+     btnTotal.addEventListener('click', () => {
+       this._modoPiezas = false;
+       enviarPiezasServidor();
+       this.updateCard();
+     });
+        btnPiezas.addEventListener('click', () => {
+          this._modoPiezas = true;
+          const masaActual = parseFloat(this._hass.states['number.masa_final_objetivo']?.state || 1000);
+          this._pesoPieza = Math.max(1, Math.round(masaActual / this._numPiezas));
+          cPeso.inp.value = this._pesoPieza;
+          enviarPiezasServidor();
+          this.updateCard();
+        });
+
+    }
+
+      const disp = divMasa.querySelector('#masa-total-display');
+      const bTot = divMasa.querySelector('#btn-masa-total');
+      const bPzs = divMasa.querySelector('#btn-masa-piezas');
+      const boxS = divMasa.querySelector('#box-masa-slider');
+      const boxP = divMasa.querySelector('#box-masa-piezas');
+      const sl = divMasa.querySelector('#inp-masa-slider');
+
+      if (disp) disp.textContent = this._modoPiezas ? `${this._numPiezas} × ${this._pesoPieza} g = ${valMasa} g` : `${valMasa} g`;
+      if (bTot) bTot.classList.toggle('active', !this._modoPiezas);
+      if (bPzs) bPzs.classList.toggle('active', this._modoPiezas);
+      if (boxS) boxS.style.display = this._modoPiezas ? 'none' : 'flex';
+      if (boxP) boxP.style.display = this._modoPiezas ? 'grid' : 'none';
+      const masaBloq = sl && parseInt(sl.dataset.bloqueadoHasta || '0', 10) > Date.now();
+      if (sl && this.shadowRoot.activeElement !== sl && !masaBloq) sl.value = valMasa;
+    }
 
     actualizarHarinaCombo('combo-h1', isEn ? 'FLOUR 1' : 'HARINA 1', 'select.harina_principal_1', 'number.harina_1', 'slider-orange');
     actualizarHarinaCombo('combo-h2', isEn ? 'FLOUR 2' : 'HARINA 2', 'select.harina_secundaria_2', 'number.harina_2', 'slider-orange');
@@ -1959,9 +2681,12 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
         if (divLevaPref) divLevaPref.style.display = 'none';
         if (divInoculo) divInoculo.style.display = 'block';
         if (divHidratMM) divHidratMM.style.display = 'block';
-        actualizarSliderFila('slider-inoculo-mm', isEn ? 'SOURDOUGH INOCULUM' : 'INÓCULO MASA MADRE', 'number.inoculo_masa_madre', '%', null, 'slider-indigo');
+        const subInoculo = isEn
+          ? '33.3% = RATIO 1:1:1'
+          : '33.3% = PROPORCIÓN 1:1:1';
+        actualizarSliderFila('slider-inoculo-mm', isEn ? 'SOURDOUGH INOCULUM' : 'INÓCULO MASA MADRE', 'number.inoculo_masa_madre', '%', null, 'slider-indigo', subInoculo);
         actualizarSliderFila('slider-hidratacion-mm', isEn ? 'SOURDOUGH HYDRATION' : 'HIDRATACIÓN MASA MADRE', 'number.hidratacion_masa_madre', '%', null, 'slider-indigo');
-      }
+	  }
 
       actualizarSelectFila('select-harina-prefermento', isEn ? 'PREFERMENT FLOUR' : 'HARINA PREFERMENTO', 'select.harina_para_prefermento');
     } else {
@@ -2045,9 +2770,15 @@ class PorcentajePanaderoCalculadoraCard extends HTMLElement {
         const swHidratReal = this._hass.states['switch.calcular_hidratacion_real'];
         if (swHidratReal) {
           const isHidratChecked = swHidratReal.state === 'on' ? 'checked' : '';
+          const subHidratReal = isEn
+            ? 'DEDUCTS WATER FROM MILK AND/OR EGG FROM TOTAL HYDRATION.'
+            : 'DESCUENTA EL AGUA APORTADA POR LA LECHE Y/O EL HUEVO DE LA HIDRATACIÓN TOTAL.';
           divHidratReal.innerHTML = `
             <div class="tile-row">
-              <div class="tile-info"><span class="tile-name">${isEn ? 'CALC. REAL HYDRATION' : 'CAL. HIDRATACIÓN REAL'}</span></div>
+              <div class="tile-info">
+                <span class="tile-name">${isEn ? 'CALCULATE REAL HYDRATION' : 'CALCULAR HIDRATACIÓN REAL'}</span>
+                <span class="tile-subtitulo">${subHidratReal}</span>
+              </div>
               <label class="switch-toggle"><input type="checkbox" id="chk-hidrat-real" ${isHidratChecked}><span class="switch-slider"></span></label>
             </div>
           `;
@@ -2080,7 +2811,7 @@ if (!customElements.get('porcentaje-panadero-calculadora-card')) {
 
 
 
-// PorcentajePanaderoNotasCard # v5.3.0 (26/12/2026)
+// PorcentajePanaderoNotasCard # v6.0.0 (01/01/2027)
 
 class PorcentajePanaderoNotasCard extends HTMLElement {
   constructor() {
@@ -2090,7 +2821,6 @@ class PorcentajePanaderoNotasCard extends HTMLElement {
     this._modoEdicion = false;
     this._notifGuardado = false;
     this._ultimaReceta = null;
-    this._pctAuxiliar = '';
   }
 
   set hass(hass) {
@@ -2126,15 +2856,8 @@ class PorcentajePanaderoNotasCard extends HTMLElement {
       .btn-editar { background-color: var(--primary-color, #2196f3); }
       .btn-guardar { background-color: var(--success-color, #4caf50); }
       .btn-cancelar { background-color: var(--secondary-text-color, #757575); }
-      .aux-calc-box { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--divider-color, rgba(0,0,0,0.1)); }
-      .aux-calc-title { font-size: 12px; font-weight: bold; color: var(--secondary-text-color); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
-      .aux-calc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; background-color: var(--secondary-background-color, rgba(0,0,0,0.03)); border: 1px solid var(--divider-color, rgba(0,0,0,0.1)); }
-      .aux-input-wrap { position: relative; display: flex; align-items: center; width: 130px; flex-shrink: 0; }
-      .aux-input { width: 100%; height: 38px; padding: 0 42px 0 10px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color, #fff); color: var(--primary-text-color); font-size: 15px; font-weight: bold; box-sizing: border-box; }
-      .aux-unit { position: absolute; right: 26px; font-size: 12px; font-weight: bold; color: var(--secondary-text-color); pointer-events: none; }
-      .aux-clear-btn { position: absolute; right: 6px; width: 17px; height: 17px; border: none; border-radius: 50%; background: var(--divider-color); color: var(--primary-text-color); font-size: 10px; line-height: 1; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
-      .aux-result { font-size: 18px; font-weight: bold; color: var(--accent-color, #ff9800); text-align: right; }
     `;
+
     const card = document.createElement('ha-card');
     this.content = document.createElement('div');
     card.appendChild(this.content);
@@ -2185,7 +2908,6 @@ class PorcentajePanaderoNotasCard extends HTMLElement {
     }
 
     const notasActuales = sensorFormula?.attributes?.notas ?? '';
-    const harinaTotal = parseFloat(this._hass.states['sensor.pan_harina_total']?.state || 0);
 
     if (this._ultimaReceta !== null && this._ultimaReceta !== recetaActiva) {
       this._modoEdicion = false;
@@ -2209,20 +2931,6 @@ class PorcentajePanaderoNotasCard extends HTMLElement {
           <div class="notas-acciones">
             <button class="btn-notas btn-cancelar" id="btn-cancelar-notas">${isEn ? 'CANCEL' : 'CANCELAR'}</button>
             <button class="btn-notas btn-guardar" id="btn-guardar-notas">💾 ${isEn ? 'SAVE' : 'GUARDAR'}</button>
-          </div>
-        </div>
-        <div class="aux-calc-box">
-          <div class="aux-calc-title">
-            <span>${isEn ? 'QUICK % ON TOTAL FLOUR' : 'CÁLCULO RÁPIDO SOBRE LA HARINA TOTAL'}</span>
-            <span id="aux-harina-ref" style="color: var(--primary-text-color);"></span>
-          </div>
-          <div class="aux-calc-row">
-            <div class="aux-input-wrap">
-              <input type="number" step="0.01" min="0" class="aux-input" id="input-aux-pct" placeholder="0">
-              <span class="aux-unit">%</span>
-              <button type="button" class="aux-clear-btn" id="btn-clear-aux" title="${isEn ? 'Clear' : 'Borrar'}">✕</button>
-            </div>
-            <div class="aux-result" id="val-aux-gramos">0.0 g</div>
           </div>
         </div>
       `;
@@ -2271,18 +2979,6 @@ class PorcentajePanaderoNotasCard extends HTMLElement {
         btnGuardar.style.backgroundColor = 'var(--success-color, #4caf50)';
       }
     }
-
-    const refHarinaEl = this.shadowRoot.getElementById('aux-harina-ref');
-    if (refHarinaEl) {
-      refHarinaEl.textContent = `${isEn ? 'Flour' : 'Harina'}: ${harinaTotal.toFixed(1)} g`;
-    }
-
-    const resGramosEl = this.shadowRoot.getElementById('val-aux-gramos');
-    if (resGramosEl) {
-      const pctNum = parseFloat(String(this._pctAuxiliar).replace(',', '.'));
-      const gramosCalc = !isNaN(pctNum) && pctNum > 0 ? (harinaTotal * (pctNum / 100.0)) : 0.0;
-      resGramosEl.textContent = `${gramosCalc.toFixed(1)} g`;
-    }
   }
 
   _registrarEventos() {
@@ -2312,21 +3008,6 @@ class PorcentajePanaderoNotasCard extends HTMLElement {
         this._notifGuardado = false;
         this.updateCard();
       }, 2500);
-    });
-
-    const inpAux = this.shadowRoot.getElementById('input-aux-pct');
-    inpAux.addEventListener('input', (e) => {
-      this._pctAuxiliar = e.target.value;
-      this.updateCard();
-    });
-
-    this.shadowRoot.getElementById('btn-clear-aux').addEventListener('click', () => {
-      this._pctAuxiliar = '';
-      if (inpAux) {
-        inpAux.value = '';
-        inpAux.focus();
-      }
-      this.updateCard();
     });
   }
 
@@ -2361,8 +3042,8 @@ const PP_EXPANDER_PRESETS = {
     icon_color: 'var(--error-color, #db4437)'
   },
   'custom:porcentaje-panadero-info-card': {
-    title_es: 'FICHA DE TOTALES',
-    title_en: 'TOTALS SHEET',
+    title_es: 'CÁLCULO RÁPIDO / RESUMEN / TEMPORIZADOR',
+    title_en: 'QUICK CALC / SUMMARY / TIMER',
     icon: 'mdi:information',
     icon_color: 'var(--primary-text-color)'
   },
@@ -2376,7 +3057,7 @@ const PP_EXPANDER_PRESETS = {
     title_es: 'ELABORACIÓN / NOTAS',
     title_en: 'PREPARATION / NOTES',
     icon: 'mdi:book-open-page-variant-outline',
-    icon_color: 'var(--primary-text-color)'
+    icon_color: '#ff9800'
   }
 };
 
@@ -2534,7 +3215,7 @@ class PorcentajePanaderoExpanderCard extends HTMLElement {
         ':host { display: block; width: 100%; }',
         'ha-card { overflow: hidden; box-shadow: none !important; }',
         '.pp-exp-header { display: flex; align-items: center; min-height: 80px; padding: 12px 16px; gap: 12px; cursor: ' + (alwaysOpen ? 'default' : 'pointer') + '; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; box-sizing: border-box; }',
-        '.pp-exp-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: ' + iconColor + '; ' + iconSizeCss + ' }',
+        '.pp-exp-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: ' + finalIconColor + '; ' + iconSizeCss + ' }',
         '.pp-exp-title { flex: 1; font-size: 14px; font-weight: 500; line-height: 1.25; color: var(--primary-text-color); text-transform: uppercase; }',
         '.pp-exp-chevron { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--secondary-text-color); transition: transform 0.24s cubic-bezier(0.2, 0, 0, 1); }',
         '.pp-exp-chevron.open { transform: rotate(180deg); }',
@@ -3139,4 +3820,319 @@ if (!window.customCards.some((c) => c.type === 'porcentaje-panadero-expander-car
     preview: false,
     description: 'All-in-one collapsible and configurable card for Baker Percentage.'
   });
+}
+
+// PorcentajePanaderoDashboardPanel (Vista Lateral) v5.6.0 (31.12.2026)
+
+const PP_PANEL_DEFAULT_LAYOUT = new Array(
+  { card_type: 'custom:porcentaje-panadero-formula-card', col: 'izq', expanded: true },
+  { card_type: 'custom:porcentaje-panadero-calculadora-card', col: 'der', expanded: false },
+  { card_type: 'custom:porcentaje-panadero-notas-card', col: 'izq', expanded: false },
+  { card_type: 'custom:porcentaje-panadero-control-termico-card', col: 'der', expanded: false },
+  { card_type: 'custom:porcentaje-panadero-info-card', col: 'izq', expanded: false },
+  { card_type: 'custom:porcentaje-panadero-control-panel-card', col: 'der', expanded: false }
+);
+
+class PorcentajePanaderoDashboardPanel extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this._initialized = false;
+    this._cards = new Array();
+    this._settingsOpen = false;
+    this._layout = this._cargarLayout();
+  }
+
+  _cargarLayout() {
+    try {
+      const raw = localStorage.getItem('pp_dashboard_layout_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === PP_PANEL_DEFAULT_LAYOUT.length) {
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    return PP_PANEL_DEFAULT_LAYOUT.map((item) => ({ ...item }));
+  }
+
+  _guardarLayout() {
+    try {
+      localStorage.setItem('pp_dashboard_layout_v1', JSON.stringify(this._layout));
+    } catch (e) {}
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (!this._initialized) {
+      this._initPanel();
+    }
+    this._cards.forEach((c) => {
+      try { c.hass = hass; } catch (e) {}
+    });
+  }
+
+  set panel(panel) {
+    this._panel = panel;
+  }
+
+  set narrow(narrow) {
+    this._narrow = narrow;
+    const btn = this.shadowRoot?.querySelector('ha-menu-button');
+    if (btn) btn.narrow = narrow;
+  }
+
+  _initPanel() {
+    if (!this._hass) return;
+    this._initialized = true;
+
+    const isEn = (this._hass.language || 'es').startsWith('en');
+    const style = document.createElement('style');
+    style.textContent = [
+      ':host { position: fixed; inset: 0; display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; background-color: var(--primary-background-color); color: var(--primary-text-color); font-family: var(--paper-font-body1_-_font-family, inherit); box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); }',
+      '.pp-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 56px; flex-shrink: 0; padding: 0 16px; background-color: var(--primary-background-color); color: var(--primary-text-color); z-index: 10; border-bottom: 1px solid var(--divider-color, rgba(255,255,255,0.08)); }',
+      '.pp-scroll-area { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; padding-bottom: env(safe-area-inset-bottom, 16px); }',
+      '.pp-toolbar-left { display: flex; align-items: center; gap: 12px; }',
+      '.pp-toolbar-title { font-size: 20px; font-weight: 400; display: flex; align-items: center; gap: 8px; }',
+      '.pp-gear-btn { background: transparent; border: none; color: var(--secondary-text-color); width: 38px; height: 38px; border-radius: 50%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }',
+      '.pp-gear-btn:hover { background: rgba(128,128,128,0.16); color: var(--primary-text-color); }',
+      '.pp-cfg-box { max-width: 1280px; margin: 16px auto 0 auto; padding: 16px; background: var(--card-background-color, #fff); border: 1px solid var(--divider-color); border-radius: 14px; display: none; flex-direction: column; gap: 10px; box-sizing: border-box; }',
+      '.pp-cfg-box.open { display: flex; }',
+      '.pp-cfg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--divider-color); padding-bottom: 10px; font-weight: bold; font-size: 14px; text-transform: uppercase; }',
+      '.pp-cfg-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--secondary-background-color, rgba(0,0,0,0.03)); flex-wrap: wrap; }',
+      '.pp-cfg-name { font-size: 13px; font-weight: bold; flex: 1; min-width: 160px; }',
+      '.pp-cfg-ctrls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }',
+      '.pp-cfg-btn { border: 1px solid var(--divider-color); background: var(--card-background-color, #fff); color: var(--primary-text-color); border-radius: 6px; padding: 5px 10px; font-size: 11px; font-weight: bold; cursor: pointer; text-transform: uppercase; }',
+      '.pp-cfg-btn.on { background: var(--primary-color, #2196f3); color: #fff; border-color: var(--primary-color, #2196f3); }',
+      '.pp-cfg-reset { background: var(--error-color, #db4437); color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-size: 11px; font-weight: bold; cursor: pointer; text-transform: uppercase; }',
+      '.pp-grid { max-width: 1280px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }',
+      '.pp-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }',
+      '@media (max-width: 860px) { .pp-grid { grid-template-columns: 1fr; padding: 16px; gap: 16px; } .pp-col { gap: 16px; } .pp-cfg-box { margin: 16px 16px 0 16px; } }'
+    ].join('\n');
+
+    this.shadowRoot.innerHTML = '';
+    this.shadowRoot.appendChild(style);
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'pp-toolbar';
+
+    const leftDiv = document.createElement('div');
+    leftDiv.className = 'pp-toolbar-left';
+    const menuBtn = document.createElement('ha-menu-button');
+    menuBtn.hass = this._hass;
+    menuBtn.narrow = Boolean(this._narrow);
+    const titleDiv = document.createElement('div');
+    titleDiv.className = 'pp-toolbar-title';
+    titleDiv.innerHTML = `<ha-icon icon="mdi:baguette"></ha-icon><span>${isEn ? "Baker's Percentage" : 'Porcentaje Panadero'}</span>`;
+    leftDiv.append(menuBtn, titleDiv);
+
+    const gearBtn = document.createElement('button');
+    gearBtn.type = 'button';
+    gearBtn.className = 'pp-gear-btn';
+    gearBtn.title = isEn ? 'Customize layout' : 'Personalizar disposición';
+    gearBtn.innerHTML = '<ha-icon icon="mdi:cog"></ha-icon>';
+    gearBtn.addEventListener('click', () => {
+      this._settingsOpen = !this._settingsOpen;
+      this._renderSettingsBox();
+    });
+
+    toolbar.append(leftDiv, gearBtn);
+
+    this._cfgBox = document.createElement('div');
+    this._cfgBox.className = 'pp-cfg-box';
+
+    this._grid = document.createElement('div');
+    this._grid.className = 'pp-grid';
+
+    const scrollArea = document.createElement('div');
+    scrollArea.className = 'pp-scroll-area';
+    scrollArea.append(this._cfgBox, this._grid);
+    this.shadowRoot.append(toolbar, scrollArea);
+
+    this._esDosColumnas = window.innerWidth > 860;
+    window.addEventListener('resize', () => {
+      const dosColsAhora = window.innerWidth > 860;
+      if (dosColsAhora !== this._esDosColumnas) {
+        this._esDosColumnas = dosColsAhora;
+        this._renderSettingsBox();
+        this._renderGrid();
+      }
+    });
+    this._renderSettingsBox();
+    this._renderGrid();
+  }
+  
+  _renderSettingsBox() {
+    if (!this._cfgBox || !this._hass) return;
+    const isEn = (this._hass.language || 'es').startsWith('en');
+    const dosCols = window.innerWidth > 860;
+    this._cfgBox.classList.toggle('open', this._settingsOpen);
+    if (!this._settingsOpen) return;
+
+    this._cfgBox.innerHTML = '';
+
+    const head = document.createElement('div');
+    head.className = 'pp-cfg-head';
+    const headTitle = document.createElement('span');
+    headTitle.textContent = isEn ? 'CUSTOMIZE CARDS (NAME, POSITION & STATE)' : 'PERSONALIZAR TARJETAS (NOMBRE, POSICIÓN Y ESTADO)';
+    const btnReset = document.createElement('button');
+    btnReset.type = 'button';
+    btnReset.className = 'pp-cfg-reset';
+    btnReset.textContent = isEn ? 'RESTORE DEFAULT' : 'RESTAURAR ORDEN';
+    btnReset.addEventListener('click', () => {
+      this._layout = PP_PANEL_DEFAULT_LAYOUT.map((i) => ({ ...i }));
+      this._guardarLayout();
+      this._renderSettingsBox();
+      this._renderGrid();
+    });
+    head.append(headTitle, btnReset);
+    this._cfgBox.appendChild(head);
+
+    this._layout.forEach((item, idx) => {
+      const colActual = String(item.col || 'izq').toLowerCase();
+      const preset = PP_EXPANDER_PRESETS[item.card_type] || {};
+      const nombreDefecto = isEn ? (preset.title_en || item.card_type) : (preset.title_es || item.card_type);
+      const nombreMostrar = (item.custom_title || '').trim() !== '' ? item.custom_title.trim() : nombreDefecto;
+
+      const row = document.createElement('div');
+      row.className = 'pp-cfg-row';
+
+      const lbl = document.createElement('span');
+      lbl.className = 'pp-cfg-name';
+      lbl.textContent = nombreMostrar;
+
+      const ctrls = document.createElement('div');
+      ctrls.className = 'pp-cfg-ctrls';
+
+      const btnRename = document.createElement('button');
+      btnRename.type = 'button';
+      btnRename.className = 'pp-cfg-btn';
+      btnRename.title = isEn ? 'Custom name' : 'Nombre personalizado';
+      btnRename.textContent = '✏️';
+      btnRename.addEventListener('click', () => {
+        const actual = (item.custom_title || '').trim();
+        const nuevo = window.prompt(
+          isEn ? `Custom name for "${nombreDefecto}" (leave empty for default):` : `Nombre personalizado para "${nombreDefecto}" (vacío = automático):`,
+          actual
+        );
+        if (nuevo === null) return;
+        item.custom_title = nuevo.trim();
+        this._guardarLayout();
+        this._renderSettingsBox();
+        this._renderGrid();
+      });
+
+      const btnExp = document.createElement('button');
+      btnExp.type = 'button';
+      btnExp.className = 'pp-cfg-btn' + (item.expanded ? ' on' : '');
+      btnExp.textContent = item.expanded
+        ? (isEn ? 'ALWAYS OPEN' : 'ABIERTA')
+        : (isEn ? 'COLLAPSIBLE' : 'PLEGADA');
+      btnExp.addEventListener('click', () => {
+        item.expanded = !item.expanded;
+        this._guardarLayout();
+        this._renderSettingsBox();
+        this._renderGrid();
+      });
+
+      ctrls.append(btnRename, btnExp);
+
+      if (dosCols) {
+        const crearCheckCol = (texto, valorCol) => {
+          const wrapChk = document.createElement('div');
+          wrapChk.style.cssText = 'display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: bold; cursor: pointer; user-select: none; margin-right: 6px;';
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.checked = colActual === valorCol;
+          chk.style.cssText = 'width: 16px; height: 16px; accent-color: var(--primary-color, #2196f3); cursor: pointer; pointer-events: none;';
+          wrapChk.addEventListener('click', (e) => {
+            e.stopPropagation();
+            item.col = valorCol;
+            this._guardarLayout();
+            this._renderSettingsBox();
+            this._renderGrid();
+          });
+          wrapChk.append(chk, document.createTextNode(texto));
+          return wrapChk;
+        };
+
+        const chkIzq = crearCheckCol(isEn ? 'LEFT' : 'IZQUIERDA', 'izq');
+        const chkDer = crearCheckCol(isEn ? 'RIGHT' : 'DERECHA', 'der');
+        ctrls.append(chkIzq, chkDer);
+      }
+
+      const btnUp = document.createElement('button');
+      btnUp.type = 'button';
+      btnUp.className = 'pp-cfg-btn';
+      btnUp.textContent = '▲';
+      btnUp.disabled = idx === 0;
+      btnUp.addEventListener('click', () => {
+        if (idx === 0) return;
+        const tmp = this._layout[idx - 1];
+        this._layout[idx - 1] = this._layout[idx];
+        this._layout[idx] = tmp;
+        this._guardarLayout();
+        this._renderSettingsBox();
+        this._renderGrid();
+      });
+
+      const btnDown = document.createElement('button');
+      btnDown.type = 'button';
+      btnDown.className = 'pp-cfg-btn';
+      btnDown.textContent = '▼';
+      btnDown.disabled = idx === this._layout.length - 1;
+      btnDown.addEventListener('click', () => {
+        if (idx >= this._layout.length - 1) return;
+        const tmp = this._layout[idx + 1];
+        this._layout[idx + 1] = this._layout[idx];
+        this._layout[idx] = tmp;
+        this._guardarLayout();
+        this._renderSettingsBox();
+        this._renderGrid();
+      });
+
+      ctrls.append(btnUp, btnDown);
+      row.append(lbl, ctrls);
+      this._cfgBox.appendChild(row);
+    });
+  }
+
+  _renderGrid() {
+    if (!this._grid || !this._hass) return;
+    const dosCols = window.innerWidth > 860;
+    this._grid.innerHTML = '';
+    this._cards = new Array();
+
+    const colIzq = document.createElement('div');
+    colIzq.className = 'pp-col';
+    const colDer = document.createElement('div');
+    colDer.className = 'pp-col';
+
+    this._layout.forEach((item) => {
+      const colActual = String(item.col || 'izq').toLowerCase();
+      const tituloCustom = (item.custom_title || '').trim();
+      const el = document.createElement('porcentaje-panadero-expander-card');
+      el.setConfig({
+        card_type: item.card_type,
+        expanded: Boolean(item.expanded),
+        show_arrow: !item.expanded,
+        title_mode: tituloCustom !== '' ? 'custom' : 'auto',
+        title: tituloCustom
+      });
+      el.hass = this._hass;
+      this._cards.push(el);
+      if (dosCols && colActual === 'der') colDer.appendChild(el);
+      else colIzq.appendChild(el);
+    });
+
+    if (dosCols) {
+      this._grid.append(colIzq, colDer);
+    } else {
+      this._grid.append(colIzq);
+    }
+  }
+}
+
+if (!customElements.get('porcentaje-panadero-dashboard-panel')) {
+  customElements.define('porcentaje-panadero-dashboard-panel', PorcentajePanaderoDashboardPanel);
 }
