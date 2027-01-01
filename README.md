@@ -105,7 +105,7 @@ If during the initial setup wizard you configure a **physical temperature sensor
 
 ### 🎛️ Lovelace UI
 
-The integration automatically generates **78 native entities** and registers its own all-in-one card (**`Porcentaje Panadero Card`**).
+The integration automatically generates **79 native entities** and registers its own all-in-one card (**`Porcentaje Panadero Card`**).
 
 #### 🔹 Visual Editor Setup
 
@@ -114,7 +114,7 @@ The integration automatically generates **78 native entities** and registers its
    * **Formula**: Net calculated weights for scalding, preferment, and final kneading.
    * **Baker's Percentage Calculator**: Interactive sliders for total dough weight, flours, hydration, preferments, and extras.
    * **Thermal Control**: Mixing water temperature calculation and proofing time estimation.
-   * **Totals Sheet**: Consolidated summary of total grams and percentages.
+   * **Quick Calc / Summary / Timer**: Auxiliary percentage calculator on total flour, consolidated summary of total grams and percentages, and stage/folds timer.
    * **Control Panel**: Saved formulas manager and flour inventory database.
    * **Preparation / Notes**: Step-by-step recipe notes with Markdown formatting.
 3. Repeat these steps to add the remaining modules!
@@ -230,7 +230,7 @@ Si durante la instalación inicial del asistente configuras un **sensor de tempe
 
 ### 🎛️ Interfaz Visual (Lovelace)
 
-La integración genera de forma automática **78 entidades nativas** y registra su propia tarjeta todo-en-uno (**`Porcentaje Panadero Card`**).
+La integración genera de forma automática **79 entidades nativas** y registra su propia tarjeta todo-en-uno (**`Porcentaje Panadero Card`**).
 
 #### 🔹 Configuración desde el Editor Visual
 
@@ -239,7 +239,8 @@ La integración genera de forma automática **78 entidades nativas** y registra 
    * **Fórmula**: Pesos netos calculados para el escaldado, prefermento y amasado final.
    * **Calculadora Porcentaje Panadero**: Ajuste interactivo de peso total, harinas, hidratación, prefermentos y extras.
    * **Control Térmico**: Cálculo de temperatura del agua de amasado y estimación del tiempo de levado.
-   * **Ficha de Totales**: Resumen consolidado de gramos y porcentajes totales.
+   * **Cálculo Rápido / Resumen / Temporizador**: Calculadora auxiliar de porcentaje sobre la harina total, resumen consolidado de gramos y porcentajes totales, y temporizador de etapas/pliegues.
+
    * **Panel de Control**: Gestión de fórmulas guardadas y base de datos de harinas.
    * **Elaboración / Notas**: Apuntes paso a paso de cada receta o notas con soporte Markdown.
 3. Repite los pasos para añadir los módulos restantes!
