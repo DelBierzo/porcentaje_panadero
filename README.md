@@ -33,6 +33,10 @@
 * **PDF Technical Sheet Export:** Directly download a `.pdf` file with the formula and preparation notes from the Control Panel.
 * **JSON Backups & Import:** Export the selected formula or the full catalog to `.json`, and import individual recipes or full backups with automatic A–Z alphabetical sorting from the Control Panel.
 * **Factory Reset:** Restore the original formula catalog from the Control Panel.
+- **Dedicated Sidebar Panel:** Dedicated view in the Home Assistant sidebar with customizable collapsible sections.
+- **Pieces × Weight Mode:** Reverse calculation in the calculator to define the number of pieces and individual unit weight.
+- **Interactive Ingredient Checklist:** Tap ingredients in the Formula card to cross them off as you weigh them.
+- **Stage Timer (`timer.porcentaje_panadero`):** Native Home Assistant timer supporting multiple stages/folds, restart persistence, synchronized on-screen alerts, and selective mobile push notifications for Android and iOS.
 
 
 ### ⚙️ Configuration Parameters
@@ -64,8 +68,32 @@ This way, all you need to do is add the **Porcentaje Panadero Card** to your das
 	Settings > Dashboards > Resources
 
 	ADD RESOURCE
-	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.5.5`
+	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=6.0.0`
 	* **Resource type:** JavaScript Module (`JavaScript Module`)
+
+
+### Voice Automation (Alexa / Smart Speakers):
+
+Add this YAML to a new automation to announce each completed stage:
+
+```yaml
+alias: "Baker's Percentage: Notification"
+triggers:
+  - trigger: timer.finished
+    target:
+      entity_id: timer.porcentaje_panadero
+actions:
+  - delay:
+      milliseconds: 300
+  - action: notify.send_message
+    target:
+      entity_id: notify.your_speaker
+    data:
+      message: >-
+        {% set alerta = state_attr('timer.porcentaje_panadero', 'alerta_texto') or '' %}
+        {% set es_en = 'Stage' in alerta %}
+        {{ ("Baker's Percentage, " if es_en else "Porcentaje Panadero, ") ~ alerta }}
+```
 
 
 ### 📝 Important Notes on the Physical Temperature Sensor
@@ -130,6 +158,10 @@ Herramienta avanzada para calcular masas de pan basada en el porcentaje panadero
 * **Exportación de Ficha Técnica en PDF:** Descarga directamente un archivo `.pdf` con la fórmula y notas de elaboración, desde el Panel de Control.
 * **Copias de Seguridad e Importación (JSON):** Exporta la fórmula seleccionada o el catálogo completo en `.json`, e importa recetas individuales o copias completas ordenándose automáticamente de la A a la Z, desde el Panel de Control.
 * **Restauración de Fábrica:** Restaura el catálogo original de fórmulas desde el Panel de Control.
+* **Panel Lateral Dedicado:** Vista en la barra lateral de Home Assistant con desplegables personalizados.
+* **Modo Piezas × Peso:** Cálculo inverso en la calculadora para definir número de unidades y peso individual.
+* **Lista de Ingredientes Interactiva:** Posibilidad de tachar los ingredientes con un toque en la tarjeta Fórmula.
+* **Temporizador:** (timer.porcentaje_panadero) Con soporte para múltiples repeticiones/pliegues, supervivencia a reinicios de Home Assistant, alertas sincronizadas en pantalla y notificaciones push selectivas para móviles Android/iOS.
 
 
 ### ⚙️ Parámetros de Configuración
@@ -161,8 +193,32 @@ De este modo no tienes mas que añadir la tarjeta Porcentaje Panadero Card a tu 
 	Configuración > Paneles > Recursos
 
 	AÑADIR RECURSO
-	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=5.5.5`
+	* **URL:** `/porcentaje_panadero_ui/porcentaje-panadero-card.js?v=6.0.0`
 	* **Tipo de recurso:** Módulo JavaScript (`JavaScript Module`)
+
+
+### Automatización de voz (Alexa / altavoces inteligentes):
+
+Añade este YAML en una nueva automatización para anunciar cada etapa completada:
+
+```
+alias: "Porcentaje Panadero: Notificación"
+triggers:
+  - trigger: timer.finished
+    target:
+      entity_id: timer.porcentaje_panadero
+actions:
+  - delay:
+      milliseconds: 300
+  - action: notify.send_message
+    target:
+      entity_id: notify.tu_altavoz
+    data:
+      message: >-
+        {% set alerta = state_attr('timer.porcentaje_panadero', 'alerta_texto') or '' %}
+        {% set es_en = 'Stage' in alerta %}
+        {{ ("Baker's Percentage, " if es_en else "Porcentaje Panadero, ") ~ alerta }}
+```
 
 
 ### 📝 Notas Importantes sobre el Sensor Físico de Temperatura
