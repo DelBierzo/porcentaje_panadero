@@ -4,7 +4,7 @@
   "version": 1,
   "nombre": "pan de molde",
   "datos": {
-    "masa_final_objetivo": 950,
+    "masa_final_objetivo": 900,
     "harina_1": 52,
     "harina_2": 48,
     "harina_3": 0,
@@ -32,6 +32,9 @@
     "leche_liquida": 0,
     "huevo": 0,
     "calcular_hidratacion_real": false,
-    "notas": "### AMASADO:\nIncorpora todos los ingredientes a la cubeta de la amasadora. En una amasadora espiral, amasa a primera velocidad durante 3 minutos para mezclar los ingredientes, y después a segunda velocidad durante 3 o 3,5 minutos. La masa debería tener una consistencia intermedia. La temperatura ideal de la masa es de 25 a 26 °C.\n\n### FERMENTACIÓN EN BLOQUE: \n2 horas. Pliega la masa una vez, al cabo de 1 hora de fermentación.\n\n### FORMADO:\nEsta fórmula es para un molde con tapa de 32,5 × 10,5 × 12 cm, el peso de masa es de 950 g. Unta el molde y la tapa con aceite. Bolea la masa en redondo. Déjala reposar sobre la mesa sin harina, cubierta con plástico. Tras 10 o 15 minutos, cuando la masa esté relajada, forma la pieza en forma de cilindro sin puntas en los extremos. Colócala en el molde, pon la tapa y fermenta, durante 1 hora y media a 24 °C.\n\n### COCCIÓN:\nCuando la masa esté a 1 cm del borde del molde, asegúrate de que la tapa este bien cerrada, mete el molde al horno a 205°C.\nComo el molde está tapado, no hay que usar vapor en el horno. Cuece durante 45 minutos. Saca el pan del molde en cuanto sea posible. Si lo dejas permanecer en el molde, se humedecerá por la condensación."
+    "notas": "### AMASADO:\nIncorpora todos los ingredientes a la cubeta de la amasadora. En una amasadora espiral, amasa a primera velocidad durante 3 minutos para mezclar los ingredientes, y después a segunda velocidad durante 3 o 3,5 minutos. La masa debería tener una consistencia intermedia. La temperatura ideal de la masa es de 25 a 26 °C.\n\n### FERMENTACIÓN EN BLOQUE: \n2 horas. Pliega la masa una vez, al cabo de 1 hora de fermentación.\n\n### FORMADO:\nEsta fórmula es para un molde con tapa de 32,5 × 10,5 × 12 cm, el peso de masa es de 900 g. Unta el molde y la tapa con aceite. Bolea la masa en redondo. Déjala reposar sobre la mesa sin harina, cubierta con plástico. Tras 10 o 15 minutos, cuando la masa esté relajada, forma la pieza en forma de cilindro sin puntas en los extremos. Colócala en el molde, pon la tapa y fermenta, durante 1 hora y media a 24 °C.\n\n### COCCIÓN:\nCuando la masa esté a 1 cm del borde del molde, asegúrate de que la tapa este bien cerrada, mete el molde al horno a 205°C.\nComo el molde está tapado, no hay que usar vapor en el horno. Cuece durante 45 minutos. Saca el pan del molde en cuanto sea posible. Si lo dejas permanecer en el molde, se humedecerá por la condensación.",
+    "modo_piezas": true,
+    "num_piezas": 1,
+    "peso_pieza": 900
   }
 }

@@ -2,7 +2,7 @@
   "app": "porcentaje_panadero",
   "tipo": "formula_unica",
   "version": 1,
-  "nombre": "Pan De Hamburguesa Clásica",
+  "nombre": "pan de hamburguesa clásica",
   "datos": {
     "masa_final_objetivo": 570,
     "harina_1": 100,

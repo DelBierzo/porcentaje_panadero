@@ -2,7 +2,7 @@
   "app": "porcentaje_panadero",
   "tipo": "formula_unica",
   "version": 1,
-  "nombre": "pizza detroit",
+  "nombre": "Pizza Detroit",
   "datos": {
     "masa_final_objetivo": 520,
     "harina_1": 100,
@@ -31,6 +31,10 @@
     "leche_en_polvo": 0,
     "leche_liquida": 0,
     "huevo": 0,
-    "calcular_hidratacion_real": false
+    "calcular_hidratacion_real": false,
+    "notas": "",
+    "modo_piezas": true,
+    "num_piezas": 1,
+    "peso_pieza": 520
   }
 }
