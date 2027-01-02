@@ -8,7 +8,7 @@
     "harina_1": 100,
     "harina_2": 0,
     "harina_3": 0,
-    "harina_1_nombre": "FUERZA (F)",
+    "harina_1_nombre": "HARINA FUERZA",
     "harina_2_nombre": "HARINA 2",
     "harina_3_nombre": "HARINA 3",
     "agua_hidratacion": 60,
@@ -32,6 +32,9 @@
     "leche_liquida": 0,
     "huevo": 0,
     "calcular_hidratacion_real": false,
-    "notas": ""
+    "notas": "",
+    "modo_piezas": true,
+    "num_piezas": 1,
+    "peso_pieza": 280
   }
 }

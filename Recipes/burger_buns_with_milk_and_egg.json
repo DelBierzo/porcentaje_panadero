@@ -8,7 +8,7 @@
     "harina_1": 100,
     "harina_2": 0,
     "harina_3": 0,
-    "harina_1_nombre": "FUERZA (F)",
+    "harina_1_nombre": "HARINA FUERZA",
     "harina_2_nombre": "HARINA 2",
     "harina_3_nombre": "HARINA 3",
     "agua_hidratacion": 16.7,
@@ -32,7 +32,7 @@
     "leche_liquida": 33.4,
     "huevo": 16.7,
     "calcular_hidratacion_real": false,
-    "notas": "Place the flour, water, milk, sugar, egg, and salt in a bowl. Knead for 4–5 minutes, then add the butter and knead for another 6–7 minutes until the dough pulls cleanly away from the bowl.\n\nLightly grease a container with sunflower oil, place the dough inside, cover with plastic wrap, and let rest for 45 minutes at 24 °C (75 °F). Degas gently and repeat the rest for another 30 minutes.\n\nAfter resting, degas, divide into 95 g portions, shape into smooth balls, and place them in a baking pan greased with sunflower oil. Brush the tops lightly with sunflower oil as well.\n\nLet proof for 40 minutes at 24 °C (75 °F).\n\nVery gently so they do not deflate, brush with beaten egg mixed with a splash of milk, and sprinkle with sesame seeds.\n\nPreheat the oven to 160 °C (320 °F) and bake for 25 minutes.\n",
+    "notas": "En un bol ponemos la harina, el agua, la leche, el azúcar, el huevo, la sal, amasamos por 4-5 minutos, añadimos la mantequilla y amasamos por 6-7 minutos más hasta que se suelte del bol.\n\nUntamos un recipiente con aceite de girasol, metemos la masa, tapamos con papel film dejamos reposar 45 minutos a 24°, pasado este tiempo desgasificamos repetimos el proceso pasados 30 minutos esta vez.\n\nPasado este tiempo, desgasificamos, dividimos en porciones de 95g, boleamos y colocamos las porciones en un molde untado con aceite de girasol, pincelamos las porciones también con aceite de girasol.\n\nDejamos reposar 40 minutos a 24°.\n\nMuy suavemente, para que no bajen pincelamos, con huevo batido y una pizca de leche, finalmente añadimos las semillas de sésamo.\n\nPrecalentar el horno 160°, hornear 25 minutos.\n",
     "modo_piezas": true,
     "num_piezas": 6,
     "peso_pieza": 95

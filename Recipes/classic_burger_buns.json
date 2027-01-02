@@ -8,7 +8,7 @@
     "harina_1": 100,
     "harina_2": 0,
     "harina_3": 0,
-    "harina_1_nombre": "FUERZA (F)",
+    "harina_1_nombre": "HARINA FUERZA",
     "harina_2_nombre": "HARINA 2",
     "harina_3_nombre": "HARINA 3",
     "agua_hidratacion": 60,
@@ -32,7 +32,7 @@
     "leche_liquida": 0,
     "huevo": 0,
     "calcular_hidratacion_real": false,
-    "notas": "* Straight dough method: mix, divide, shape into balls, proof, and bake.\n\n* Keep both the water and the butter cold.\n\n* Mix all ingredients together except the butter, which is added at the end.\n\n* Once well combined, add the butter and knead until fully absorbed.\n> It will go from a shaggy paste to a smooth, elastic dough.\n\n* For the wash, mix 2 pinches of sugar, 1 pinch of salt, and 50 ml of milk (for 6–12 buns).\n\n* Let the buns proof until doubled in size.\n\n* Preheat oven to 185 °C–190 °C (365 °F–375 °F) and bake for 12–15 minutes.\n",
+    "notas": "* Sistema directo: amasar, dividir, bolear, fermentar y hornear.\n\n* El agua y la mantequilla, que estén frías.\n\n* Se mezclan todos los ingredientes, menos la mantequilla que se añade a lo último.\n\n* Cuando este todo bien mezclado, añadimos la mantequilla y empezamos amasando hasta que se haya absorbido toda la mantequilla.\n> Pasaras de un engrudo a una masa con un aspecto perfecto.\n\n* Para pintarlos mezclamos 2 pizcas de azúcar, 1 de sal y 50ml de leche (para 6 - 12 piezas).\n\n* Dejar los bollos fermentar hasta que dupliquen su tamaño.\n\n* Horno precaliente 185ºC-190ºC - 12/15 minutos.\n",
     "modo_piezas": true,
     "num_piezas": 6,
     "peso_pieza": 95

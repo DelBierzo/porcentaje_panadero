@@ -8,7 +8,7 @@
     "harina_1": 100,
     "harina_2": 0,
     "harina_3": 0,
-    "harina_1_nombre": "GRAN FUERZA (GF)",
+    "harina_1_nombre": "HARINA GRAN FUERZA",
     "harina_2_nombre": "HARINA 2",
     "harina_3_nombre": "HARINA 3",
     "agua_hidratacion": 73,
@@ -31,6 +31,10 @@
     "leche_en_polvo": 0,
     "leche_liquida": 0,
     "huevo": 0,
-    "calcular_hidratacion_real": false
+    "calcular_hidratacion_real": false,
+    "notas": "",
+    "modo_piezas": true,
+    "num_piezas": 1,
+    "peso_pieza": 520
   }
 }
