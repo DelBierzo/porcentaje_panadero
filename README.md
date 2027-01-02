@@ -11,7 +11,7 @@
 
 </p>
 
-### 🌐 Baker's Percentage
+## 🌐 Baker's Percentage
 
 **Baker's Percentage** is an advanced custom integration for Home Assistant that turns your smart home into a professional bakery station. It dynamically scales flours, liquids, preferments, and extra ingredients based on bakers' percentages, targeting precise final dough weights. It features automated **Tang-Zhong** scaling with mixed-scald milk back-up, hidden liquid compensation (eggs/milk), Arrhenius proofing speed estimations, and secure native recipe persistence via Home Assistant Store.
 
@@ -50,7 +50,7 @@ Define the **final dough weight** in grams and the rest of the calculation value
 * **Thermal Control:** Manages the final dough temperature by crossing variables for ambient, flour, preferment, and mixer friction temperatures.
 
 
-### 📥 Installation
+## 📥 Installation
 
 [![OPEN IN HOME ASSISTANT](https://img.shields.io/badge/OPEN_IN_HOME_ASSISTANT-MARKETPLACE-18BCF2.svg?style=for-the-badge&logo=home-assistant&logoColor=white)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DelBierzo&repository=porcentaje_panadero)
 
@@ -96,14 +96,17 @@ actions:
 ```
 
 
-### 📝 Important Notes on the Physical Temperature Sensor
+## 📝 Important notes on the physical temperature sensor and the sidebar panel
 
-If during the initial setup wizard you configure a **physical temperature sensor** (Zigbee, Wi-Fi, etc.) instead of the manual slider, please note the following:
+If during the initial setup wizard you configure a **physical temperature sensor** (Zigbee, Wi-Fi, etc.) instead of manual adjustment, please keep the following in mind:
 
-* **For the ideal water temperature, the physical sensor's temperature ("real" ambient temperature) is always taken into account. On the other hand, you have the option to toggle between the physical sensor and the manual slider for the proofing temperature, allowing you to choose a different location to ferment your dough.** 
+* **For the ideal water temperature, the physical sensor reading ("actual" ambient temperature) is always used; however, for the proofing temperature, you have the option to switch between the physical sensor and manual adjustment, allowing you to choose a different location where you will carry out the dough fermentation.**
+
+* **To switch to a different physical sensor or to show/hide the sidebar panel, go to:
+Settings > Devices & services > Helpers (select any of the Baker's Percentage helpers, click the three-dot menu, Settings, and Baker's Percentage Options).**
 
 
-### 🎛️ Lovelace UI
+## 🎛️ Lovelace UI
 
 The integration automatically generates **79 native entities** and registers its own all-in-one card (**`Porcentaje Panadero Card`**).
 
@@ -119,6 +122,8 @@ The integration automatically generates **79 native entities** and registers its
    * **Preparation / Notes**: Step-by-step recipe notes with Markdown formatting.
 3. Repeat these steps to add the remaining modules!
 
+4. Another option is to add the panel to the sidebar, where you will see all the cards displayed.
+   
 ---
 
 ### 🛠 Contributions & Community Recipes
@@ -134,9 +139,8 @@ The integration automatically generates **79 native entities** and registers its
   <img src="images/cap_bas.png" width="100%" alt="Tarjetas">
 </p>
 
----
 
-### 🌐 Porcentaje Panadero
+## 🌐 Porcentaje Panadero
 
 Herramienta avanzada para calcular masas de pan basada en el porcentaje panadero, diseñada para integrarse de forma nativa en tu panel de Home Assistant.
 
@@ -175,7 +179,7 @@ Define en gramos la cantidad de **masa final** que deseas y, en **porcentaje**, 
 * **Control Térmico:** Control de la temperatura final de la masa cruzando ambiente, harina, prefermento y fricción de la amasadora.
 
 
-### 📥 Instalación
+## 📥 Instalación
 
 [![ABRIR EN HOME ASSISTANT](https://img.shields.io/badge/ABRIR_EN_HOME_ASSISTANT-MARKETPLACE-18BCF2.svg?style=for-the-badge&logo=home-assistant&logoColor=white)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DelBierzo&repository=porcentaje_panadero)
 
@@ -221,14 +225,17 @@ actions:
 ```
 
 
-### 📝 Notas Importantes sobre el Sensor Físico de Temperatura
+## 📝 Notas importantes sobre el sensor físico de temperatura y el panel en la barra lateral
 
 Si durante la instalación inicial del asistente configuras un **sensor de temperatura físico** (Zigbee, Wi-Fi, etc.) en lugar del ajuste manual, ten en cuenta lo siguiente:
 
 * **Para la temperatura ideal del agua siempre se tiene en cuenta la lectura del sensor físico (temperatura ambiente «real»); en cambio, para la temperatura de levado tienes la opción de alternar entre el sensor físico y el ajuste manual, permitiéndote elegir otro lugar donde llevar a cabo la fermentación de la masa.**
 
+* **Para cambiar el sensor físico por otro ó poner/quitar el panel en la barra lateral, tienes que ir a:
+Configuración > Dispositivos y servicios > Ayudantes (seleccionar uno de los ayudantes de porcentaje panadero, en los 3 puntitos, Configuración y Opciones de Porcentaje Panadero.**
 
-### 🎛️ Interfaz Visual (Lovelace)
+
+## 🎛️ Interfaz Visual (Lovelace)
 
 La integración genera de forma automática **79 entidades nativas** y registra su propia tarjeta todo-en-uno (**`Porcentaje Panadero Card`**).
 
@@ -240,11 +247,12 @@ La integración genera de forma automática **79 entidades nativas** y registra 
    * **Calculadora Porcentaje Panadero**: Ajuste interactivo de peso total, harinas, hidratación, prefermentos y extras.
    * **Control Térmico**: Cálculo de temperatura del agua de amasado y estimación del tiempo de levado.
    * **Cálculo Rápido / Resumen / Temporizador**: Calculadora auxiliar de porcentaje sobre la harina total, resumen consolidado de gramos y porcentajes totales, y temporizador de etapas/pliegues.
-
    * **Panel de Control**: Gestión de fórmulas guardadas y base de datos de harinas.
    * **Elaboración / Notas**: Apuntes paso a paso de cada receta o notas con soporte Markdown.
 3. Repite los pasos para añadir los módulos restantes!
 
+4. Otra opción, es poner el panel en la barra lateral, donde veras reflejadas todas las tarjetas.
+	
 ---
 
 ### 🛠 Contribuciones y Recetario Comunitario
