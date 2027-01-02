@@ -235,7 +235,6 @@ class PanSensor(SensorEntity, RestoreEntity):
                 f_harina = 0.5 if tipo_pref == "poolish" else 0.6667
                 r_leva_pref_neta = (pct_pref / 100) * f_harina * (pct_leva_pref / 100)
 
-            # LÓGICA DE DIVISOR CIENTÍFICO COMPENSADO
             if hidratacion_real_on and extras_on:
                 agua_oculta_leche_ratio = (pct_leche / 100) * 0.88
                 agua_oculta_huevo_ratio = (pct_huevo / 100) * 0.75
@@ -586,9 +585,50 @@ class PanSensor(SensorEntity, RestoreEntity):
                 self._attributes["nombre_harina_real"] = nombre_comercial
                 self._attributes["notas"] = const.NOTAS_ACTIVA_MEMORIA
                 self._attributes["piezas_estado"] = dict(self.hass.data.get(DOMAIN, {}).get("piezas_estado", {}))
+
                 servicios_notify = self.hass.services.async_services().get("notify", {})
-                moviles = sorted([s for s in servicios_notify if s.startswith("mobile_app_")])
+                moviles_candidatos = sorted([s for s in servicios_notify if s.startswith("mobile_app_")])
+                moviles = []
+                modelos_reloj = (
+                    "watch", "owwe", "oww", "opwwe", "sm-r", "sm-l",
+                    "gwt9r", "gbz4s", "g4tsl", "gc3g8",
+                    "m2235w", "m2312w", "wh11", "wh12", "wg12",
+                    "dw13", "dw14", "dw15"
+                )
+                try:
+                    from homeassistant.helpers import device_registry as dr
+                    from homeassistant.util import slugify
+                    dev_reg = dr.async_get(self.hass)
+                    devs_mobile = []
+                    for ma_entry in self.hass.config_entries.async_entries("mobile_app"):
+                        devs_mobile.extend(dr.async_entries_for_config_entry(dev_reg, ma_entry.entry_id))
+
+                    for srv in moviles_candidatos:
+                        slug_srv = srv.replace("mobile_app_", "")
+                        es_reloj = any(k in slug_srv for k in ["watch", "wear"])
+                        for dev in devs_mobile:
+                            nombres_dev = [
+                                str(dev.name_by_user or ""),
+                                str(dev.name or ""),
+                            ]
+                            nombres_slug = [slugify(n) for n in nombres_dev if n]
+                            if slug_srv in nombres_slug:
+                                os_str = str(dev.os_name or "").lower()
+                                mod_str = str(dev.model or "").lower()
+                                if (
+                                    any(k in os_str for k in ["wear", "watch"])
+                                    or any(k in mod_str for k in modelos_reloj)
+                                    or any(k in n.lower() for n in nombres_dev for k in ["watch", "wear"])
+                                ):
+                                    es_reloj = True
+                                break
+                        if not es_reloj:
+                            moviles.append(srv)
+                except Exception as ex:
+                    _LOGGER.debug("Error filtrando dispositivos móviles: %s", ex)
+                    moviles = moviles_candidatos
                 self._attributes["moviles_notify"] = moviles
+
                 self._attributes["panel_layout"] = self.hass.data.get(DOMAIN, {}).get("panel_layout")
 
             self.async_write_ha_state()

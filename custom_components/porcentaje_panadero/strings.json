@@ -23,11 +23,16 @@
     "step": {
       "init": {
         "title": "Domotic Bakery Options",
-        "description": "Configure how you want to display the Baker's Percentage cards.",
+        "description": "Configure your physical temperature sensor and how you want to display the Baker's Percentage cards.",
         "data": {
+          "usar_sensor_fisico": "I have a physical temperature sensor in my kitchen/bakery",
+          "entidad_termometro": "Select the physical temperature sensor",
           "mostrar_panel_lateral": "Show dashboard in the sidebar (disable if you prefer adding cards individually)"
         }
       }
+    },
+    "error": {
+      "sensor_no_seleccionado": "You must choose a physical temperature sensor from the list if you check the box."
     }
   },
   "entity": {

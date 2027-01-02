@@ -8,6 +8,10 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
+TAG_NOTIF_TIMER = "porcentaje_panadero_timer"
+ACCION_OK_TIMER = "PP_TIMER_OK"
+
+
 async def async_setup_timer_entity(hass: HomeAssistant) -> None:
     """Crea y registra la entidad nativa timer.porcentaje_panadero."""
     t_cfg = hass.data.get(DOMAIN, {}).get("timer_estado", {})
@@ -27,6 +31,26 @@ async def async_setup_timer_entity(hass: HomeAssistant) -> None:
     )
     hass.data[DOMAIN]["timer_entity"] = entidad_timer
     await component.async_add_entities([entidad_timer])
+
+
+async def async_limpiar_notificacion_movil(hass: HomeAssistant) -> None:
+    """Borra la notificación del móvil cuando se limpia desde HA o la tarjeta."""
+    t_cfg = hass.data.get(DOMAIN, {}).get("timer_estado", {})
+    destino = str(t_cfg.get("destino_notify", "")).strip()
+    servicios_notify = hass.services.async_services().get("notify", {})
+    if destino and destino in servicios_notify:
+        try:
+            await hass.services.async_call(
+                "notify",
+                destino,
+                {
+                    "message": "clear_notification",
+                    "data": {"tag": TAG_NOTIF_TIMER},
+                },
+            )
+        except Exception as ex:
+            _LOGGER.debug("No se pudo limpiar la notificación en notify.%s: %s", destino, ex)
+
 
 class PanObradorTimer(Timer):
     """Entidad oficial timer.porcentaje_panadero con soporte de etapas/pliegues y aviso móvil."""
@@ -57,16 +81,47 @@ class PanObradorTimer(Timer):
         return attrs
 
     async def async_added_to_hass(self) -> None:
-        """Se ejecuta al registrar la entidad y escucha el evento oficial timer.finished."""
+        """Se ejecuta al registrar la entidad y escucha el fin de etapa y acciones del móvil."""
         await super().async_added_to_hass()
 
         async def _al_terminar_timer(event) -> None:
             if event.data.get("entity_id") == self.entity_id:
                 await self._async_gestionar_fin_etapa()
 
+        async def _al_pulsar_accion_movil(event) -> None:
+            if event.data.get("action") == ACCION_OK_TIMER:
+                await self._async_confirmar_y_limpiar_alerta()
+
+        async def _al_descartar_notif_android(event) -> None:
+            if event.data.get("tag") == TAG_NOTIF_TIMER:
+                await self._async_confirmar_y_limpiar_alerta()
+
         self.async_on_remove(
             self.hass.bus.async_listen("timer.finished", _al_terminar_timer)
         )
+        self.async_on_remove(
+            self.hass.bus.async_listen("mobile_app_notification_action", _al_pulsar_accion_movil)
+        )
+        self.async_on_remove(
+            self.hass.bus.async_listen("mobile_app_notification_cleared", _al_descartar_notif_android)
+        )
+
+    async def _async_confirmar_y_limpiar_alerta(self) -> None:
+        """Limpia el banner en pantalla, la notificación persistente de HA y el aviso del móvil."""
+        from . import async_guardar_sesion_disco
+
+        t_cfg = self.hass.data.get(DOMAIN, {}).get("timer_estado")
+        if t_cfg is not None:
+            t_cfg["alerta_texto"] = ""
+
+        await self.hass.services.async_call(
+            "persistent_notification",
+            "dismiss",
+            {"notification_id": TAG_NOTIF_TIMER},
+        )
+        await async_limpiar_notificacion_movil(self.hass)
+        self.async_write_ha_state()
+        await async_guardar_sesion_disco(self.hass)
 
     async def _async_gestionar_fin_etapa(self) -> None:
         from . import async_guardar_sesion_disco
@@ -78,13 +133,16 @@ class PanObradorTimer(Timer):
         is_en = str(self.hass.config.language or "es").lower().startswith("en")
 
         msg = f"Stage {etapa} of {total} finished" if is_en else f"Etapa {etapa} de {total} completada"
-
         titulo_notif = "Baker's Percentage" if is_en else "Porcentaje Panadero"
-        await self.hass.services.async_call("persistent_notification", "create", {
-            "title": titulo_notif,
-            "message": f"🔔 {msg}",
-            "notification_id": "porcentaje_panadero_timer",
-        })
+        titulo_boton_ok = "OK" if is_en else "ENTENDIDO"
+
+        t_cfg["alerta_texto"] = msg
+        if etapa < total:
+            t_cfg["etapa_actual"] = etapa + 1
+            self.async_start(timedelta(minutes=mins))
+        else:
+            t_cfg["etapa_actual"] = 1
+        self.async_write_ha_state()
 
         destino = str(t_cfg.get("destino_notify", "")).strip()
         servicios_notify = self.hass.services.async_services().get("notify", {})
@@ -92,26 +150,38 @@ class PanObradorTimer(Timer):
             es_ios = False
             try:
                 from homeassistant.helpers import device_registry as dr
+                from homeassistant.util import slugify
                 dev_reg = dr.async_get(self.hass)
-                slug_objetivo = destino.replace("mobile_app_", "").replace("_", " ").lower()
-                for dev in dev_reg.devices:
-                    if "mobile_app" in [ident[0] for ident in dev.identifiers]:
-                        nombre_dev = str(dev.name_by_user or dev.name or "").lower()
-                        if slug_objetivo in nombre_dev or nombre_dev.replace(" ", "_") in destino:
-                            os_str = str(dev.os_name or dev.model or "").lower()
-                            if any(k in os_str for k in ["ios", "iphone", "ipad", "ipados"]):
+                slug_objetivo = destino.replace("mobile_app_", "")
+                for ma_entry in self.hass.config_entries.async_entries("mobile_app"):
+                    for dev in dr.async_entries_for_config_entry(dev_reg, ma_entry.entry_id):
+                        nombres_slug = [
+                            slugify(str(dev.name_by_user or "")),
+                            slugify(str(dev.name or "")),
+                        ]
+                        if slug_objetivo in nombres_slug:
+                            os_str = str(dev.os_name or "").lower()
+                            mod_str = str(dev.model or "").lower()
+                            if any(k in os_str or k in mod_str for k in ["ios", "iphone", "ipad", "ipados"]):
                                 es_ios = True
                             break
             except Exception:
                 pass
+
+            acciones_notif = [
+                {
+                    "action": ACCION_OK_TIMER,
+                    "title": titulo_boton_ok,
+                }
+            ]
 
             if es_ios:
                 payload_push = {
                     "title": titulo_notif,
                     "message": f"🔔 {msg}",
                     "data": {
-                        "tag": "porcentaje_panadero_timer",
-                        "url": "/porcentaje-panadero",
+                        "tag": TAG_NOTIF_TIMER,
+                        "actions": acciones_notif,
                         "push": {
                             "interruption-level": "time-sensitive",
                             "sound": "default",
@@ -123,27 +193,27 @@ class PanObradorTimer(Timer):
                     "title": titulo_notif,
                     "message": f"🔔 {msg}",
                     "data": {
-                        "tag": "porcentaje_panadero_timer",
+                        "tag": TAG_NOTIF_TIMER,
+                        "sticky": True,
                         "ttl": 0,
                         "priority": "high",
-                        "channel": "alarm_stream",
                         "importance": "high",
+                        "channel": "alarm_stream",
                         "vibrationPattern": "100, 300, 100, 300, 100, 500",
-                        "clickAction": "/porcentaje-panadero",
+                        "clickAction": "noAction",
+                        "actions": acciones_notif,
                     },
                 }
 
-            try:
-                await self.hass.services.async_call("notify", destino, payload_push)
-            except Exception as ex:
-                _LOGGER.debug("No se pudo enviar push a notify.%s: %s", destino, ex)
+            self.hass.async_create_task(
+                self.hass.services.async_call("notify", destino, payload_push)
+            )
 
-        t_cfg["alerta_texto"] = msg
-        if etapa < total:
-            t_cfg["etapa_actual"] = etapa + 1
-            self.async_start(timedelta(minutes=mins))
-        else:
-            t_cfg["etapa_actual"] = 1
-
-        self.async_write_ha_state()
+        self.hass.async_create_task(
+            self.hass.services.async_call("persistent_notification", "create", {
+                "title": titulo_notif,
+                "message": f"🔔 {msg}",
+                "notification_id": TAG_NOTIF_TIMER,
+            })
+        )
         await async_guardar_sesion_disco(self.hass)

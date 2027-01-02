@@ -308,7 +308,7 @@ if (!customElements.get('porcentaje-panadero-formula-card')) {
 
 
 
-// PorcentajePanaderoInfoCard # v6.0.0 (01/01/2027)
+// PorcentajePanaderoInfoCard
 
 class PorcentajePanaderoInfoCard extends HTMLElement {
   constructor() { 
@@ -446,9 +446,14 @@ class PorcentajePanaderoInfoCard extends HTMLElement {
               <button type="button" class="timer-rep-btn active" data-etapas="4">4</button>
             </div>
           </div>
-          <div class="timer-row-grp" id="timer-notify-row" style="display: none;">
-            <span class="timer-grp-lbl">${isEn ? 'Notify' : 'Notificar'}</span>
-            <select id="sel-timer-notify" style="flex: 1; max-width: 210px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color, #fff); color: var(--primary-text-color); font-size: 12px; font-weight: bold;"></select>
+          <div id="timer-notify-wrap" style="display: none; flex-direction: column; gap: 4px; margin-bottom: 8px;">
+            <div class="timer-row-grp" id="timer-notify-row" style="margin-bottom: 0;">
+              <span class="timer-grp-lbl">${isEn ? 'Notify' : 'Notificar'}</span>
+              <select id="sel-timer-notify" style="flex: 1; max-width: 210px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color, #fff); color: var(--primary-text-color); font-size: 12px; font-weight: bold;"></select>
+            </div>
+            <div style="font-size: 11px; color: var(--secondary-text-color); opacity: 0.85; line-height: 1.3;">
+              ${isEn ? 'Select your phone (not your watch); your smartwatch will receive the alert automatically.' : 'Elige tu teléfono (no el reloj); el smartwatch recibirá el aviso automáticamente.'}
+            </div>
           </div>
           <div class="timer-panel">
             <div class="timer-display" id="timer-display-val">30:00</div>
@@ -746,7 +751,7 @@ class PorcentajePanaderoInfoCard extends HTMLElement {
         : '';
     }
 
-    const rowNotif = this.shadowRoot?.getElementById('timer-notify-row');
+    const rowNotif = this.shadowRoot?.getElementById('timer-notify-wrap');
     const selNotif = this.shadowRoot?.getElementById('sel-timer-notify');
     const entObrador = this._hass?.states['sensor.receta_en_el_obrador'];
     const entTimer = this._hass?.states['timer.porcentaje_panadero'];
@@ -789,7 +794,7 @@ if (!customElements.get('porcentaje-panadero-info-card')) {
 
 
 
-// PorcentajePanaderoControlPanelCard # v5.5.5 (27/12/2026)
+// PorcentajePanaderoControlPanelCard
 
 class PorcentajePanaderoControlPanelCard extends HTMLElement {
   constructor() { 
@@ -2811,7 +2816,7 @@ if (!customElements.get('porcentaje-panadero-calculadora-card')) {
 
 
 
-// PorcentajePanaderoNotasCard # v6.0.0 (01/01/2027)
+// PorcentajePanaderoNotasCard
 
 class PorcentajePanaderoNotasCard extends HTMLElement {
   constructor() {
@@ -3020,7 +3025,7 @@ if (!customElements.get('porcentaje-panadero-notas-card')) {
 
 
 
-// PorcentajePanaderoExpanderCard # v5.3.0 (26/12/2026)
+// PorcentajePanaderoExpanderCard
 
 const PP_EXPANDER_PRESETS = {
   'custom:porcentaje-panadero-formula-card': {
@@ -3824,7 +3829,7 @@ if (!window.customCards.some((c) => c.type === 'porcentaje-panadero-expander-car
 
 
 
-// PorcentajePanaderoDashboardPanel # v6.0.0 (01.01.2027)
+// PorcentajePanaderoDashboardPanel
 
 const PP_PANEL_DEFAULT_LAYOUT = new Array(
   { card_type: 'custom:porcentaje-panadero-formula-card', col: 1, expanded: true },
@@ -3967,11 +3972,13 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
       '.pp-cfg-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }',
       '.pp-cols-seg { display: inline-flex; align-items: center; background: var(--secondary-background-color, rgba(0,0,0,0.06)); border: 1px solid var(--divider-color); border-radius: 8px; padding: 2px; gap: 2px; }',
       '.pp-cols-lbl { font-size: 11px; font-weight: bold; color: var(--secondary-text-color); padding: 0 6px; text-transform: uppercase; }',
-      '.pp-cfg-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--secondary-background-color, rgba(0,0,0,0.03)); flex-wrap: wrap; }',
-      '.pp-cfg-name { font-size: 13px; font-weight: bold; flex: 1; min-width: 160px; }',
-      '.pp-cfg-ctrls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }',
+      '.pp-cfg-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 8px; background: var(--secondary-background-color, rgba(0,0,0,0.03)); }',
+      '.pp-cfg-name { font-size: 13px; font-weight: bold; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+      '.pp-cfg-ctrls { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-shrink: 0; }',
       '.pp-cfg-btn { border: 1px solid var(--divider-color); background: var(--card-background-color, #fff); color: var(--primary-text-color); border-radius: 6px; padding: 5px 10px; font-size: 11px; font-weight: bold; cursor: pointer; text-transform: uppercase; }',
-      '.pp-cfg-btn:disabled { opacity: 0.35; cursor: default; }',
+      '.pp-cfg-btn-fold { min-width: 84px; text-align: center; }',
+      '@media (max-width: 640px) { .pp-cfg-row { flex-wrap: wrap; } .pp-cfg-name { min-width: 100%; } .pp-cfg-ctrls { width: 100%; justify-content: flex-end; } }',
+	  '.pp-cfg-btn:disabled { opacity: 0.35; cursor: default; }',
       '.pp-cfg-btn.on { background: var(--primary-color, #2196f3); color: #fff; border-color: var(--primary-color, #2196f3); }',
       '.pp-col-badge { font-size: 11px; font-weight: bold; color: var(--primary-text-color); min-width: 44px; text-align: center; text-transform: uppercase; }',
       '.pp-cfg-reset { background: var(--error-color, #db4437); color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-size: 11px; font-weight: bold; cursor: pointer; text-transform: uppercase; }',
@@ -4129,7 +4136,7 @@ class PorcentajePanaderoDashboardPanel extends HTMLElement {
 
       const btnExp = document.createElement('button');
       btnExp.type = 'button';
-      btnExp.className = 'pp-cfg-btn' + (item.expanded ? ' on' : '');
+      btnExp.className = 'pp-cfg-btn pp-cfg-btn-fold' + (item.expanded ? ' on' : '');
       btnExp.textContent = item.expanded
         ? (isEn ? 'ALWAYS OPEN' : 'ABIERTA')
         : (isEn ? 'COLLAPSIBLE' : 'PLEGADA');

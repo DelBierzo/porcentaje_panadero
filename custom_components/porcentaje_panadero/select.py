@@ -117,7 +117,6 @@ class PanSelectMenu(SelectEntity):
                     st = self.hass.states.get(eid)
                     return float(st.state) if st and st.state not in ["unavailable", "unknown", ""] else 0.0
 
-                # Leemos los porcentajes directamente de los sliders (100% síncronos)
                 h1 = get_pct("number.harina_1")
                 h2 = get_pct("number.harina_2")
                 h3 = get_pct("number.harina_3")
@@ -162,7 +161,6 @@ class PanSelectMenu(SelectEntity):
         if data:
             nuevas_opciones = ["---"]
             for k in sorted(data.keys(), key=lambda x: x.lower()):
-                # Si coincide con la receta activa en memoria, forzamos su nombre estético exacto
                 if const.RECETA_ACTIVA_MEMORIA != "---" and k == const.RECETA_ACTIVA_MEMORIA.strip().replace(" ", "_").lower():
                     nuevas_opciones.append(const.RECETA_ACTIVA_MEMORIA)
                 else:
