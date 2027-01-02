@@ -23,11 +23,16 @@
     "step": {
       "init": {
         "title": "Opciones del Obrador Domótico",
-        "description": "Configura cómo quieres visualizar las tarjetas de Porcentaje Panadero.",
+        "description": "Configura tu sensor de temperatura físico y cómo quieres visualizar las tarjetas de Porcentaje Panadero.",
         "data": {
+          "usar_sensor_fisico": "Tengo un sensor de temperatura físico en mi cocina/obrador",
+          "entidad_termometro": "Selecciona el sensor de temperatura físico",
           "mostrar_panel_lateral": "Mostrar panel en la barra lateral (desactiva si prefieres añadir las tarjetas individualmente)"
         }
       }
+    },
+    "error": {
+      "sensor_no_seleccionado": "Debes elegir un sensor de temperatura físico de la lista si marcas la casilla."
     }
   },
   "entity": {

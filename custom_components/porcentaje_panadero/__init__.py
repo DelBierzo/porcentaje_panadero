@@ -41,7 +41,6 @@ PLATFORMS = [
     Platform.BUTTON,
 ]
 
-
 STORAGE_KEY_FORMULAS = "porcentaje_panadero_formulas"
 STORAGE_KEY_HARINAS = "porcentaje_panadero_harinas"
 STORAGE_KEY_SESION = "porcentaje_panadero_sesion"
@@ -195,7 +194,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "harina_1": 100.0,
                 "harina_2": 0.0,
                 "harina_3": 0.0,
-                "harina_1_nombre": "FUERZA (F)",
+                "harina_1_nombre": "HARINA FUERZA",
                 "harina_2_nombre": "HARINA 2",
                 "harina_3_nombre": "HARINA 3",
                 "agua_hidratacion": 60.0,
@@ -229,7 +228,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "harina_1": 100.0,
                 "harina_2": 0.0,
                 "harina_3": 0.0,
-                "harina_1_nombre": "FUERZA (F)",
+                "harina_1_nombre": "HARINA FUERZA",
                 "harina_2_nombre": "HARINA 2",
                 "harina_3_nombre": "HARINA 3",
                 "agua_hidratacion": 16.7,
@@ -294,7 +293,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "harina_1": 100.0,
                 "harina_2": 0.0,
                 "harina_3": 0.0,
-                "harina_1_nombre": "GRAN FUERZA (GF)",
+                "harina_1_nombre": "HARINA GRAN FUERZA",
                 "harina_2_nombre": "HARINA 2",
                 "harina_3_nombre": "HARINA 3",
                 "agua_hidratacion": 73.0,
@@ -324,7 +323,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "harina_1": 100.0,
                 "harina_2": 0.0,
                 "harina_3": 0.0,
-                "harina_1_nombre": "FUERZA (F)",
+                "harina_1_nombre": "HARINA FUERZA",
                 "harina_2_nombre": "HARINA 2",
                 "harina_3_nombre": "HARINA 3",
                 "agua_hidratacion": 60.0,
@@ -354,7 +353,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "harina_1": 100.0,
                 "harina_2": 0.0,
                 "harina_3": 0.0,
-                "harina_1_nombre": "GRAN FUERZA (GF)",
+                "harina_1_nombre": "HARINA GRAN FUERZA",
                 "harina_2_nombre": "HARINA 2",
                 "harina_3_nombre": "HARINA 3",
                 "agua_hidratacion": 62.0,
@@ -384,7 +383,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "harina_1": 100.0,
                 "harina_2": 0.0,
                 "harina_3": 0.0,
-                "harina_1_nombre": "GRAN FUERZA (GF)",
+                "harina_1_nombre": "HARINA GRAN FUERZA",
                 "harina_2_nombre": "HARINA 2",
                 "harina_3_nombre": "HARINA 3",
                 "agua_hidratacion": 75.0,
@@ -414,7 +413,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "harina_1": 100.0,
                 "harina_2": 0.0,
                 "harina_3": 0.0,
-                "harina_1_nombre": "MEDIA FUERZA (MF)",
+                "harina_1_nombre": "HARINA MEDIA FUERZA",
                 "harina_2_nombre": "HARINA 2",
                 "harina_3_nombre": "HARINA 3",
                 "agua_hidratacion": 55.0,
@@ -477,12 +476,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if listado_harinas is None:
         _LOGGER.info("Inyectando catálogo profesional de harinas por defecto.")
         listado_harinas = [
-            "MEDIA FUERZA (MF)",
-            "FUERZA (F)",
-            "GRAN FUERZA (GF)",
-            "INTEGRAL",
-            "CENTENO",
-            "ESPELTA",
+            "HARINA MEDIA FUERZA",
+            "HARINA FUERZA",
+            "HARINA GRAN FUERZA",
+            "HARINA INTEGRAL",
+            "HARINA CENTENO",
+            "HARINA ESPELTA",
             "REYES HR3 W200-W270",
             "REYES HR4 W270-W290",
             "REYES HR6 W370-W400",
@@ -506,8 +505,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = {
-        "usar_sensor_fisico": entry.data.get("usar_sensor_fisico", False),
-        "entidad_termometro": entry.data.get("entidad_termometro", "manual")
+        "usar_sensor_fisico": entry.options.get(
+            "usar_sensor_fisico", entry.data.get("usar_sensor_fisico", False)
+        ),
+        "entidad_termometro": entry.options.get(
+            "entidad_termometro", entry.data.get("entidad_termometro", "manual")
+        ),
     }
     
     from . import const
@@ -618,6 +621,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     @callback
     def _on_pn_update(update_type: str, notifications: dict) -> None:
         if update_type == "removed" and "porcentaje_panadero_timer" in notifications:
+            from .timer import async_limpiar_notificacion_movil
             t_st = hass.data.get(DOMAIN, {}).get("timer_estado")
             if t_st and t_st.get("alerta_texto"):
                 t_st["alerta_texto"] = ""
@@ -625,6 +629,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 t_ent = hass.data.get(DOMAIN, {}).get("timer_entity")
                 if t_ent:
                     t_ent.async_write_ha_state()
+            hass.async_create_task(async_limpiar_notificacion_movil(hass))
 
     entry.async_on_unload(pn.async_register_callback(hass, _on_pn_update))
 
@@ -695,9 +700,9 @@ async def _async_registrar_recurso_lovelace(hass: HomeAssistant) -> None:
         manifest_data = await hass.async_add_executor_job(
             lambda: json.loads(manifest_path.read_text(encoding="utf-8"))
         )
-        version = manifest_data.get("version", "6.0.2")
+        version = manifest_data.get("version", "6.0.3")
     except Exception:
-        version = "6.0.2"
+        version = "6.0.3"
 
     url_base = "/porcentaje_panadero_ui/porcentaje-panadero-card.js"
     url_versionada = f"{url_base}?v={version}"
@@ -1143,9 +1148,9 @@ async def preparar_pdf_service(call: ServiceCall):
         pdf_cache.clear()
     pdf_cache[filename] = base64.b64decode(b64_data)
 
-# ================================================
-#   CRONÓMETRO NATIVO (timer.porcentaje_panadero)
-# ================================================
+# ================
+#   TEMPORIZADOR
+# ================
 
 def _actualizar_estado_timer_nativo(hass: HomeAssistant) -> None:
     t_ent = hass.data.get(DOMAIN, {}).get("timer_entity")
@@ -1159,10 +1164,12 @@ async def configurar_timer_service(call: ServiceCall):
     t_ent = hass.data[DOMAIN].get("timer_entity")
 
     if call.data.get("limpiar_alerta"):
+        from .timer import async_limpiar_notificacion_movil
         t_state["alerta_texto"] = ""
         await hass.services.async_call("persistent_notification", "dismiss", {
             "notification_id": "porcentaje_panadero_timer"
         })
+        await async_limpiar_notificacion_movil(hass)
         await async_guardar_sesion_disco(hass)
         _actualizar_estado_timer_nativo(hass)
         return
@@ -1196,6 +1203,7 @@ async def configurar_timer_service(call: ServiceCall):
 
 
 async def iniciar_timer_service(call: ServiceCall):
+    from .timer import async_limpiar_notificacion_movil
     hass = call.hass
     t_state = hass.data[DOMAIN]["timer_estado"]
     t_ent = hass.data[DOMAIN].get("timer_entity")
@@ -1206,6 +1214,7 @@ async def iniciar_timer_service(call: ServiceCall):
     await hass.services.async_call("persistent_notification", "dismiss", {
         "notification_id": "porcentaje_panadero_timer"
     })
+    await async_limpiar_notificacion_movil(hass)
 
     if t_ent.state == "paused":
         t_ent.async_start()
@@ -1228,6 +1237,7 @@ async def pausar_timer_service(call: ServiceCall):
 
 
 async def reiniciar_timer_service(call: ServiceCall):
+    from .timer import async_limpiar_notificacion_movil
     hass = call.hass
     t_state = hass.data[DOMAIN]["timer_estado"]
     t_ent = hass.data[DOMAIN].get("timer_entity")
@@ -1237,6 +1247,7 @@ async def reiniciar_timer_service(call: ServiceCall):
     await hass.services.async_call("persistent_notification", "dismiss", {
         "notification_id": "porcentaje_panadero_timer"
     })
+    await async_limpiar_notificacion_movil(hass)
     if t_ent:
         t_ent.async_cancel()
         t_ent._config["duration"] = timedelta(minutes=mins)
@@ -1802,9 +1813,9 @@ async def _async_registrar_panel_lateral(hass: HomeAssistant) -> None:
         manifest_data = await hass.async_add_executor_job(
             lambda: json.loads(manifest_path.read_text(encoding="utf-8"))
         )
-        version = manifest_data.get("version", "6.0.2")
+        version = manifest_data.get("version", "6.0.3")
     except Exception:
-        version = "6.0.2"
+        version = "6.0.3"
 
     url_js = f"/porcentaje_panadero_ui/porcentaje-panadero-card.js?v={version}"
     is_en = str(hass.config.language or "es").lower().startswith("en")
