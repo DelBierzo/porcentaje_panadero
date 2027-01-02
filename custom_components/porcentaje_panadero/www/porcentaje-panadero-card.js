@@ -183,10 +183,16 @@ class PorcentajePanaderoFormulaCard extends HTMLElement {
         const tzHarina = parseFloat(this._hass.states['sensor.tang_zhong_total']?.attributes['harina_g'] || 0), tzLiquido = parseFloat(this._hass.states['sensor.tang_zhong_total']?.attributes['liquido_total_g'] || 0);
         const tzLeche = parseFloat(this._hass.states['sensor.tang_zhong_total']?.attributes['leche_utilizada_g'] || 0), tzAguaAsis = parseFloat(this._hass.states['sensor.tang_zhong_total']?.attributes['agua_asistencia_g'] || 0);
         const tzBase = this._hass.states['sensor.tang_zhong_total']?.attributes['base_solicitada'] || 'agua', pctTZ = parseFloat(this._hass.states['number.tang_zhong']?.state || 0), esM = (tzBase === 'leche' && tzLeche > 0 && tzAguaAsis > 0);
-        hTZ += `<div class="panel-section" style="border-left-color:#ff9800;color:#ff9800;">${isEn ? 'TANG-ZHONG PREPARATION' : 'PREPARACION TANG-ZHONG'}</div>${cf('• ' + (isEn ? 'FLOUR TO SCALD' : 'HARINA A ESCALDAR') + ` (${pctTZ}%)`, tzHarina)}<div class="ingrediente-row"><span class="ingrediente-nombre">• ${isEn ? 'REQUIRED LIQUID (1:5)' : 'LIQUIDO REQUERIDO (1:5)'} [${tzBase.toUpperCase()}] ${esM ? '' : `(${pctTZ * 5}%)`}</span><span class="ingrediente-gramos">${esM ? '' : `${tzLiquido} g`}</span></div>`;
+        hTZ += `<div class="panel-section" style="border-left-color:#ff9800;color:#ff9800;">${isEn ? 'TANG-ZHONG PREPARATION' : 'PREPARACION TANG-ZHONG'}</div>`;
+        hTZ += cf('• ' + (isEn ? 'FLOUR TO SCALD' : 'HARINA A ESCALDAR') + ` (${pctTZ}%)`, tzHarina, 'tz_harina');
         if (esM) {
           const pL = tzLiquido > 0 ? Math.round((tzLeche / tzLiquido) * 100) : 0, pW = tzLiquido > 0 ? Math.round((tzAguaAsis / tzLiquido) * 100) : 0;
-          hTZ += `<div class="ingrediente-row"><span class="ingrediente-nombre" style="padding-left:12px;color:var(--secondary-text-color);font-weight:500;">- ${isEn ? `MILK (${pL}%) (AVAILABLE)` : `LECHE (${pL}%) (DISPONIBLE)`}</span><span class="ingrediente-gramos" style="color:var(--primary-text-color);">${tzLeche} g</span></div><div class="ingrediente-row"><span class="ingrediente-nombre" style="padding-left:12px;color:var(--secondary-text-color);font-weight:500;">- ${isEn ? `WATER (${pW}%)` : `AGUA (${pW}%)`}</span><span class="ingrediente-gramos" style="color:var(--primary-text-color);">${tzAguaAsis} g</span></div><div style="background-color:rgba(255,152,0,0.1);padding:10px;border-radius:8px;color:#ff9800;margin-top:8px;border:1px solid rgba(255,152,0,0.2);"><div style="font-size:13px;font-weight:900;letter-spacing:1px;margin-bottom:4px;text-align:left;">⚠️ ${isEn ? 'ALERT' : 'ALERTA'}</div><div style="font-size:11px;font-weight:bold;opacity:0.9;line-height:1.3;text-align:center;">${isEn ? 'MIXED SCALDING: NOT ENOUGH MILK, WATER ADDED!' : 'ESCALDADO MIXTO: LECHE INSUFICIENTE, SE APORTA AGUA!'}</div></div>`;
+          hTZ += `<div class="ingrediente-row"><span class="ingrediente-nombre">• ${isEn ? 'REQUIRED LIQUID (1:5)' : 'LIQUIDO REQUERIDO (1:5)'} [${tzBase.toUpperCase()}]</span><span class="ingrediente-gramos"></span></div>`;
+          hTZ += cf(`- ${isEn ? `MILK (${pL}%) (AVAILABLE)` : `LECHE (${pL}%) (DISPONIBLE)`}`, tzLeche, 'tz_leche');
+          hTZ += cf(`- ${isEn ? `WATER (${pW}%)` : `AGUA (${pW}%)`}`, tzAguaAsis, 'tz_agua');
+          hTZ += `<div style="background-color:rgba(255,152,0,0.1);padding:10px;border-radius:8px;color:#ff9800;margin-top:8px;border:1px solid rgba(255,152,0,0.2);"><div style="font-size:13px;font-weight:900;letter-spacing:1px;margin-bottom:4px;text-align:left;">⚠️ ${isEn ? 'ALERT' : 'ALERTA'}</div><div style="font-size:11px;font-weight:bold;opacity:0.9;line-height:1.3;text-align:center;">${isEn ? 'MIXED SCALDING: NOT ENOUGH MILK, WATER ADDED!' : 'ESCALDADO MIXTO: LECHE INSUFICIENTE, SE APORTA AGUA!'}</div></div>`;
+        } else {
+          hTZ += cf('• ' + (isEn ? 'REQUIRED LIQUID (1:5)' : 'LIQUIDO REQUERIDO (1:5)') + ` [${tzBase.toUpperCase()}] (${pctTZ * 5}%)`, tzLiquido, 'tz_liquido');
         }
       } 
       divTZ.innerHTML = hTZ;
@@ -308,7 +314,7 @@ if (!customElements.get('porcentaje-panadero-formula-card')) {
 
 
 
-// PorcentajePanaderoInfoCard
+// PorcentajePanaderoInfoCard # v6.0.0 (01/01/2027)
 
 class PorcentajePanaderoInfoCard extends HTMLElement {
   constructor() { 
@@ -794,7 +800,7 @@ if (!customElements.get('porcentaje-panadero-info-card')) {
 
 
 
-// PorcentajePanaderoControlPanelCard
+// PorcentajePanaderoControlPanelCard # v5.5.5 (27/12/2026)
 
 class PorcentajePanaderoControlPanelCard extends HTMLElement {
   constructor() { 
@@ -2816,7 +2822,7 @@ if (!customElements.get('porcentaje-panadero-calculadora-card')) {
 
 
 
-// PorcentajePanaderoNotasCard
+// PorcentajePanaderoNotasCard # v6.0.0 (01/01/2027)
 
 class PorcentajePanaderoNotasCard extends HTMLElement {
   constructor() {
@@ -3025,7 +3031,7 @@ if (!customElements.get('porcentaje-panadero-notas-card')) {
 
 
 
-// PorcentajePanaderoExpanderCard
+// PorcentajePanaderoExpanderCard # v5.3.0 (26/12/2026)
 
 const PP_EXPANDER_PRESETS = {
   'custom:porcentaje-panadero-formula-card': {
@@ -3829,7 +3835,7 @@ if (!window.customCards.some((c) => c.type === 'porcentaje-panadero-expander-car
 
 
 
-// PorcentajePanaderoDashboardPanel
+// PorcentajePanaderoDashboardPanel # v6.0.0 (01.01.2027)
 
 const PP_PANEL_DEFAULT_LAYOUT = new Array(
   { card_type: 'custom:porcentaje-panadero-formula-card', col: 1, expanded: true },
